@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Award, MoreVertical, Plus, Scale, Sparkles, Trash2 } from "lucide-react";
+import {
+  Award,
+  Check,
+  Copy,
+  MoreVertical,
+  Plus,
+  Scale,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
 import { BASE_EXERCISES } from "@/data/exercises";
 import {
@@ -10,6 +19,7 @@ import {
   computeSummaryStats,
   getLocalDateStr,
 } from "@/lib/metrics";
+import { buildCoachContextReport } from "@/lib/coach-export";
 import { EvolutionChart } from "@/components/EvolutionChart";
 import { SpokeRingGauge, TickArcGauge } from "@/components/RadialGauge";
 
@@ -25,6 +35,14 @@ const TIMEFRAMES: { key: TimeframeKey; label: string; days: number | null }[] = 
 export default function EvolucaoPage() {
   const { state, activePlan, addBodyMetric, removeSetLog } = useWorkoutStore();
   const [timeframe, setTimeframe] = useState<TimeframeKey>("all");
+  const [copiedReport, setCopiedReport] = useState(false);
+
+  const handleCopyReport = async () => {
+    const report = buildCoachContextReport(state);
+    await navigator.clipboard?.writeText(report);
+    setCopiedReport(true);
+    setTimeout(() => setCopiedReport(false), 2000);
+  };
 
   const filteredLogs = useMemo(() => {
     const tf = TIMEFRAMES.find((t) => t.key === timeframe);
@@ -123,12 +141,26 @@ export default function EvolucaoPage() {
     <div className="space-y-4">
       {/* Page Editorial Title + Timeframe Pills (Image 2 style) */}
       <div className="px-0.5 pt-1">
-        <h1 className="text-[26px] font-medium tracking-tight text-white">
-          Sua{" "}
-          <span className="font-editorial text-[32px] italic font-normal text-zinc-100">
-            evolução.
-          </span>
-        </h1>
+        <div className="flex items-end justify-between gap-2">
+          <h1 className="text-[26px] font-medium tracking-tight text-white">
+            Sua{" "}
+            <span className="font-editorial text-[32px] italic font-normal text-zinc-100">
+              evolução.
+            </span>
+          </h1>
+          <button
+            type="button"
+            onClick={handleCopyReport}
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-semibold text-[#d4ff33] active:scale-95"
+          >
+            {copiedReport ? (
+              <Check className="h-3.5 w-3.5" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copiedReport ? "Copiado!" : "Exportar p/ Gem"}
+          </button>
+        </div>
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-0.5">
           {TIMEFRAMES.map((tf) => {
             const active = timeframe === tf.key;

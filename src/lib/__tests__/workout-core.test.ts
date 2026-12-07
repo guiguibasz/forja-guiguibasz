@@ -20,6 +20,8 @@ import {
   getWeekCalendarSlots,
   parseWeekdaysList,
 } from "@/lib/schedule";
+import { buildCoachContextReport } from "@/lib/coach-export";
+import { createInitialState } from "@/lib/storage";
 import { STARTER_PLANS } from "@/data/starter-plans";
 import type { SetLog } from "@/types/workout";
 
@@ -221,5 +223,35 @@ describe("calendar and weekday scheduling", () => {
     const rows = planToSheetRows(ppl);
     const restored = sheetRowsToPlans(rows);
     expect(restored[0].days[0].weekdays).toEqual(["seg", "qui"]);
+  });
+});
+
+describe("coach-export", () => {
+  it("builds a complete Markdown summary including loads, notes, and frequency", () => {
+    const state = createInitialState();
+    state.logs = [
+      {
+        logId: "c1",
+        date: "2026-12-06",
+        timestamp: "2026-12-06T18:00:00.000Z",
+        source: "instinct",
+        planId: "starter-ppl",
+        dayName: "Treino A",
+        exerciseId: "supino-reto-barra",
+        exerciseName: "Supino Reto Barra",
+        setNumber: 1,
+        weightKg: 82.5,
+        reps: 8,
+        rpe: 8.5,
+        status: "done",
+        notes: "Ombro esquerdo incomodou na última rep",
+      },
+    ];
+
+    const report = buildCoachContextReport(state, new Date(2026, 11, 7));
+    expect(report).toContain("PPL — Push / Pull / Legs");
+    expect(report).toContain("82.5kg×8 (RPE 8.5)");
+    expect(report).toContain("Ombro esquerdo incomodou na última rep");
+    expect(report).toContain("Séries registradas via Instinct (WhatsApp):** 1");
   });
 });

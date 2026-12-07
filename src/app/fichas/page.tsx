@@ -19,6 +19,7 @@ import {
   parseWorkoutPlanInput,
   type PlanParseResult,
 } from "@/lib/plan-parser";
+import { buildCoachContextReport } from "@/lib/coach-export";
 
 const EXAMPLE_MARKDOWN_PLAN = `# Minha Ficha Personalizada
 ## Treino A · Peito e Ombro
@@ -42,6 +43,8 @@ export default function FichasPage() {
   const [preview, setPreview] = useState<PlanParseResult | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedHistory, setCopiedHistory] = useState(false);
+  const [copiedGemDoc, setCopiedGemDoc] = useState<"instructions" | "catalog" | null>(null);
   const [copiedPlanId, setCopiedPlanId] = useState<string | null>(null);
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(
     activePlan.id
@@ -51,6 +54,22 @@ export default function FichasPage() {
     await navigator.clipboard?.writeText(AI_AGENT_PLAN_PROMPT);
     setCopiedPrompt(true);
     setTimeout(() => setCopiedPrompt(false), 2000);
+  };
+
+  const handleCopyHistory = async () => {
+    const report = buildCoachContextReport(state);
+    await navigator.clipboard?.writeText(report);
+    setCopiedHistory(true);
+    setTimeout(() => setCopiedHistory(false), 2000);
+  };
+
+  const handleCopyGemDoc = async (doc: "instructions" | "catalog") => {
+    const resp = await fetch(`/api/gem-docs?doc=${doc}`);
+    if (!resp.ok) return;
+    const text = await resp.text();
+    await navigator.clipboard?.writeText(text);
+    setCopiedGemDoc(doc);
+    setTimeout(() => setCopiedGemDoc(null), 2000);
   };
 
   const handleParse = (inputText?: string) => {
@@ -147,8 +166,21 @@ export default function FichasPage() {
           </p>
         </div>
 
-        {/* Ready-to-copy prompt + Example buttons */}
+        {/* Ready-to-copy prompt, history & example buttons */}
         <div className="relative mt-3.5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleCopyHistory}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#d4ff33] px-3.5 py-1.5 text-xs font-bold text-[#050507] active:scale-95"
+          >
+            {copiedHistory ? (
+              <Check className="h-3.5 w-3.5" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copiedHistory ? "Histórico copiado!" : "Copiar Histórico p/ Gem"}
+          </button>
+
           <button
             type="button"
             onClick={handleCopyPrompt}
@@ -173,6 +205,47 @@ export default function FichasPage() {
             <FileText className="h-3.5 w-3.5" />
             Testar exemplo
           </button>
+        </div>
+
+        {/* Gemini Gem Setup Shortcut */}
+        <div className="relative mt-3 rounded-2xl border border-white/[0.07] bg-black/40 p-3 text-xs">
+          <p className="font-semibold text-zinc-200">
+            Configurar seu Gemini Gem (Forja Coach)
+          </p>
+          <p className="mt-0.5 text-[11px] text-zinc-400">
+            Copie as instruções e o catálogo abaixo para criar seu Gem em{" "}
+            <span className="text-zinc-200">gemini.google.com</span>.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => handleCopyGemDoc("instructions")}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-medium text-zinc-200 active:scale-95"
+            >
+              {copiedGemDoc === "instructions" ? (
+                <Check className="h-3 w-3 text-[#d4ff33]" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              {copiedGemDoc === "instructions"
+                ? "Instruções copiadas!"
+                : "Copiar Instruções do Gem"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCopyGemDoc("catalog")}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-medium text-zinc-200 active:scale-95"
+            >
+              {copiedGemDoc === "catalog" ? (
+                <Check className="h-3 w-3 text-[#d4ff33]" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              {copiedGemDoc === "catalog"
+                ? "Catálogo copiado!"
+                : "Copiar Catálogo & Schema"}
+            </button>
+          </div>
         </div>
 
         {/* GitHub URL Import */}
