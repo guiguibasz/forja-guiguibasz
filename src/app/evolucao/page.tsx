@@ -158,7 +158,7 @@ export default function EvolucaoPage() {
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedReport ? "Copiado!" : "Exportar p/ Gem"}
+            {copiedReport ? "Copiado!" : "Exportar p/ IA"}
           </button>
         </div>
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-0.5">

@@ -9,7 +9,7 @@ import type { AppDatabaseState } from "@/types/workout";
 /**
  * Generates a concise Markdown briefing of the user's current plan,
  * workout frequency, muscle volume, exercise loads/RPE, notes, and body metrics
- * ready to paste into the Gemini "Forja Coach" Gem.
+ * ready to paste into the Gemini "forja-coach" Skill or any AI coach.
  */
 export function buildCoachContextReport(
   state: AppDatabaseState,

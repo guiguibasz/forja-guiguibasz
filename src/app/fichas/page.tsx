@@ -178,7 +178,7 @@ export default function FichasPage() {
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedHistory ? "Histórico copiado!" : "Copiar Histórico p/ Gem"}
+            {copiedHistory ? "Histórico copiado!" : "Copiar Histórico p/ IA"}
           </button>
 
           <button
@@ -207,14 +207,14 @@ export default function FichasPage() {
           </button>
         </div>
 
-        {/* Gemini Gem Setup Shortcut */}
+        {/* Gemini Skills / Portable SKILL.md Setup */}
         <div className="relative mt-3 rounded-2xl border border-white/[0.07] bg-black/40 p-3 text-xs">
           <p className="font-semibold text-zinc-200">
-            Configurar seu Gemini Gem (Forja Coach)
+            Skill de Treinador (Gemini Skills · Claude · ChatGPT)
           </p>
           <p className="mt-0.5 text-[11px] text-zinc-400">
-            Copie as instruções e o catálogo abaixo para criar seu Gem em{" "}
-            <span className="text-zinc-200">gemini.google.com</span>.
+            Formato aberto <code className="text-zinc-200">SKILL.md</code> (substituto oficial dos Gems no Gemini). Copie ou baixe abaixo para usar com{" "}
+            <span className="text-zinc-200">@forja-coach</span>.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
@@ -228,9 +228,16 @@ export default function FichasPage() {
                 <Copy className="h-3 w-3" />
               )}
               {copiedGemDoc === "instructions"
-                ? "Instruções copiadas!"
-                : "Copiar Instruções do Gem"}
+                ? "SKILL.md copiado!"
+                : "Copiar SKILL.md"}
             </button>
+            <a
+              href="/api/gem-docs?doc=instructions&download=1"
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-medium text-zinc-200 active:scale-95"
+            >
+              <Download className="h-3 w-3" />
+              Baixar SKILL.md
+            </a>
             <button
               type="button"
               onClick={() => handleCopyGemDoc("catalog")}
@@ -243,7 +250,7 @@ export default function FichasPage() {
               )}
               {copiedGemDoc === "catalog"
                 ? "Catálogo copiado!"
-                : "Copiar Catálogo & Schema"}
+                : "Copiar Catálogo"}
             </button>
           </div>
         </div>

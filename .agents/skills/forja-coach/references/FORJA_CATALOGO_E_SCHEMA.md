@@ -1,6 +1,6 @@
 # Catálogo & Contrato Técnico do App Forja
 
-Arquivo de referência para anexar na seção **Conhecimento (Knowledge)** do Gem **Forja Coach**.
+Documento de referência da skill `forja-coach` com os nomes oficiais de exercícios, valores permitidos e colunas do Google Sheets.
 
 ---
 
