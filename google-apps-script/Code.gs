@@ -39,6 +39,7 @@ var HEADERS = {
     "rest_seconds",
     "notes",
     "updated_at",
+    "weekdays",
   ],
   Sessoes_Log: [
     "log_id",

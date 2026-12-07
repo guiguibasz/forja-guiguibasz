@@ -1,6 +1,7 @@
-const CACHE_NAME = "forja-treino-v1";
+const CACHE_NAME = "forja-treino-v2";
 const APP_SHELL_URLS = [
   "/",
+  "/treino",
   "/fichas",
   "/evolucao",
   "/conectar",

@@ -27,8 +27,9 @@ Regras amigáveis para o agente:
 ### Aba `Planos_Treino` (ficha ativa e fichas salvas)
 
 Colunas na linha 1:
-`plan_id | plan_name | is_active | day_id | day_name | day_order | exercise_order | exercise_id | exercise_name | muscle_group | target_sets | target_reps | rest_seconds | notes | updated_at`
+`plan_id | plan_name | is_active | day_id | day_name | day_order | exercise_order | exercise_id | exercise_name | muscle_group | target_sets | target_reps | rest_seconds | notes | updated_at | weekdays`
 
+- **`weekdays`**: dias da semana separados por vírgula (`seg`, `ter`, `qua`, `qui`, `sex`, `sab`, `dom`). Ex: `seg,qui` para o Treino A, `ter,sex` para o Treino B. Dias não atribuídos aparecem no calendário do app como **Descanso**.
 - Para trocar a ficha ativa diretamente pela planilha, defina `is_active = TRUE` nas linhas do novo plano e `FALSE` nas dos planos antigos.
 - Para ajustar cargas/séries/reps de um treino futuro, basta editar `target_sets`, `target_reps`, `rest_seconds` ou `notes` na aba `Planos_Treino`.
 
@@ -50,6 +51,7 @@ Como o Instinct também se conecta ao **GitHub**, você ou seu agente podem salv
     {
       "name": "Treino A · Peito e Tríceps",
       "focus": "Empurrar",
+      "weekdays": ["seg", "qui"],
       "exercises": [
         {
           "name": "Supino Reto Barra",

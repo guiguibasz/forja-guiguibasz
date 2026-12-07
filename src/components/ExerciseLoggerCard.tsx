@@ -29,15 +29,17 @@ export function ExerciseLoggerCard({
   planId,
   dayName,
   exercise,
+  targetDate,
   onOpenGuide,
 }: {
   planId: string;
   dayName: string;
   exercise: PlanExercise;
+  targetDate?: string;
   onOpenGuide: (ex: PlanExercise) => void;
 }) {
   const { state, logSet, removeSetLog, startRestTimer } = useWorkoutStore();
-  const today = getLocalDateStr();
+  const today = targetDate || getLocalDateStr();
 
   const history = useMemo(
     () =>

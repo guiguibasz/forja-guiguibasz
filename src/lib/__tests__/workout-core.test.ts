@@ -15,6 +15,11 @@ import {
   sheetRowsToSetLogs,
 } from "@/lib/sheets-normalizer";
 import { mergeSetLogs } from "@/lib/storage";
+import {
+  getScheduledDayForDate,
+  getWeekCalendarSlots,
+  parseWeekdaysList,
+} from "@/lib/schedule";
 import { STARTER_PLANS } from "@/data/starter-plans";
 import type { SetLog } from "@/types/workout";
 
@@ -189,5 +194,32 @@ describe("sheets-normalizer and metrics", () => {
     expect(merged).toHaveLength(2);
     expect(merged.some((l) => l.logId === "offline-1" && l.synced === false)).toBe(true);
     expect(merged.some((l) => l.logId === "instinct-1")).toBe(true);
+  });
+});
+
+describe("calendar and weekday scheduling", () => {
+  it("parses weekday strings and maps calendar dates to scheduled workouts or rest", () => {
+    expect(parseWeekdaysList("seg,qui")).toEqual(["seg", "qui"]);
+
+    const ppl = STARTER_PLANS[0];
+    // 2026-12-07 is a Monday (seg -> Push A); 2026-12-13 is a Sunday (dom -> Rest)
+    const mondayWorkout = getScheduledDayForDate(ppl, "2026-12-07");
+    const sundayWorkout = getScheduledDayForDate(ppl, "2026-12-13");
+
+    expect(mondayWorkout?.id).toBe("ppl-a");
+    expect(sundayWorkout).toBeNull();
+
+    const slots = getWeekCalendarSlots("2026-12-07", "2026-12-07");
+    expect(slots).toHaveLength(7);
+    expect(slots[0].shortLabel).toBe("Seg");
+    expect(slots[0].isToday).toBe(true);
+    expect(slots[6].shortLabel).toBe("Dom");
+  });
+
+  it("preserves weekdays during Google Sheet round-trip", () => {
+    const ppl = STARTER_PLANS[0];
+    const rows = planToSheetRows(ppl);
+    const restored = sheetRowsToPlans(rows);
+    expect(restored[0].days[0].weekdays).toEqual(["seg", "qui"]);
   });
 });

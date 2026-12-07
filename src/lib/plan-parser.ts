@@ -3,6 +3,7 @@ import {
   inferMuscleGroup,
   slugifyId,
 } from "@/data/exercises";
+import { parseWeekdaysList } from "@/lib/schedule";
 import type {
   ExerciseDefinition,
   MuscleGroup,
@@ -33,6 +34,7 @@ export type SheetPlanRow = {
   rest_seconds: number;
   notes: string;
   updated_at: string;
+  weekdays: string;
 };
 
 /**
@@ -49,6 +51,7 @@ export const AI_AGENT_PLAN_PROMPT = `Crie minha ficha de treino personalizada e 
     {
       "name": "Treino A · Peito e Tríceps",
       "focus": "Empurrar",
+      "weekdays": ["seg", "qui"],
       "exercises": [
         {
           "name": "Supino Reto Barra",
@@ -67,6 +70,7 @@ export const AI_AGENT_PLAN_PROMPT = `Crie minha ficha de treino personalizada e 
 Regras:
 - Nomes de exercícios em português claro.
 - muscleGroup deve ser um de: Peito, Costas, Ombros, Bíceps, Tríceps, Quadríceps, Posterior, Glúteos, Panturrilha, Core, Cardio, Outro.
+- weekdays (opcional) usa chaves: "seg", "ter", "qua", "qui", "sex", "sab", "dom".
 - restSeconds em segundos (ex: 60, 90, 120, 150).`;
 
 function buildPlanExercise(
@@ -188,6 +192,8 @@ function parseJsonPlan(
       );
     });
 
+    const parsedWeekdays = parseWeekdaysList(d.weekdays);
+
     return {
       id:
         typeof d.id === "string" && d.id.trim()
@@ -196,6 +202,7 @@ function parseJsonPlan(
       name: dayName,
       order: Number(d.order) || dayIdx + 1,
       focus: typeof d.focus === "string" ? d.focus : undefined,
+      weekdays: parsedWeekdays.length > 0 ? parsedWeekdays : undefined,
       exercises,
     };
   });
@@ -282,11 +289,13 @@ function parseCsvPlan(
   const idxReps = colIndex(["target_reps", "reps", "repeticoes"]);
   const idxRest = colIndex(["rest_seconds", "descanso", "rest"]);
   const idxNotes = colIndex(["notes", "obs", "observacoes"]);
+  const idxWeekdays = colIndex(["weekdays", "dias", "agenda"]);
 
   if (idxExName < 0) return null;
 
   let planName = "Ficha Importada (Planilha)";
   const daysMap = new Map<string, PlanExercise[]>();
+  const dayWeekdaysMap = new Map<string, ReturnType<typeof parseWeekdaysList>>();
   const warnings: string[] = [];
 
   for (let i = 1; i < lines.length; i += 1) {
@@ -299,6 +308,10 @@ function parseCsvPlan(
     }
     const dayName =
       (idxDayName >= 0 && cols[idxDayName]?.trim()) || "Treino A";
+    if (idxWeekdays >= 0 && cols[idxWeekdays]?.trim() && !dayWeekdaysMap.has(dayName)) {
+      const wd = parseWeekdaysList(cols[idxWeekdays]);
+      if (wd.length > 0) dayWeekdaysMap.set(dayName, wd);
+    }
     const list = daysMap.get(dayName) ?? [];
     list.push(
       buildPlanExercise(
@@ -327,6 +340,7 @@ function parseCsvPlan(
       id: `${planId}-day-${idx + 1}`,
       name: dayName,
       order: idx + 1,
+      weekdays: dayWeekdaysMap.get(dayName),
       exercises,
     })
   );
@@ -388,10 +402,12 @@ function parseMarkdownPlan(
         .replace(/^#{1,4}\s+/, "")
         .replace(/:\s*$/, "")
         .trim();
+      const parsedWeekdays = parseWeekdaysList(cleanDayTitle);
       currentDay = {
         id: `day-${days.length + 1}-${slugifyId(cleanDayTitle)}`,
         name: cleanDayTitle,
         order: days.length + 1,
+        weekdays: parsedWeekdays.length > 0 ? parsedWeekdays : undefined,
         exercises: [],
       };
       days.push(currentDay);
@@ -546,6 +562,7 @@ export function planToSheetRows(plan: WorkoutPlan): SheetPlanRow[] {
         rest_seconds: ex.restSeconds,
         notes: ex.notes ?? "",
         updated_at: plan.updatedAt,
+        weekdays: (day.weekdays ?? []).join(","),
       });
     });
   }
@@ -566,7 +583,7 @@ export function sheetRowsToPlans(
       name: string;
       isActive: boolean;
       updatedAt: string;
-      days: Map<string, { id: string; name: string; order: number; exercises: Array<{ order: number; ex: PlanExercise }> }>;
+      days: Map<string, { id: string; name: string; order: number; weekdays?: ReturnType<typeof parseWeekdaysList>; exercises: Array<{ order: number; ex: PlanExercise }> }>;
     }
   >();
 
@@ -597,11 +614,20 @@ export function sheetRowsToPlans(
     const dayId = String(row.day_id ?? slugifyId(String(row.day_name ?? "treino-a"))).trim();
     const dayName = String(row.day_name ?? "Treino A").trim();
     const dayOrder = Number(row.day_order) || planEntry.days.size + 1;
+    const rowWeekdays = parseWeekdaysList(row.weekdays);
 
     let dayEntry = planEntry.days.get(dayId);
     if (!dayEntry) {
-      dayEntry = { id: dayId, name: dayName, order: dayOrder, exercises: [] };
+      dayEntry = {
+        id: dayId,
+        name: dayName,
+        order: dayOrder,
+        weekdays: rowWeekdays.length > 0 ? rowWeekdays : undefined,
+        exercises: [],
+      };
       planEntry.days.set(dayId, dayEntry);
+    } else if (!dayEntry.weekdays && rowWeekdays.length > 0) {
+      dayEntry.weekdays = rowWeekdays;
     }
 
     const ex = buildPlanExercise(
@@ -635,6 +661,7 @@ export function sheetRowsToPlans(
         id: d.id,
         name: d.name,
         order: d.order,
+        weekdays: d.weekdays,
         exercises: d.exercises
           .sort((a, b) => a.order - b.order)
           .map((item) => item.ex),

@@ -152,7 +152,7 @@ export async function pullWithServiceAccount(creds: ServiceAccountCredentials) {
   const spreadsheetUrl = await ensureTabsExist(creds, token);
 
   const ranges = [
-    `${SHEET_TABS.PLANS}!A:O`,
+    `${SHEET_TABS.PLANS}!A:P`,
     `${SHEET_TABS.LOGS}!A:N`,
     `${SHEET_TABS.METRICS}!A:G`,
   ]
@@ -265,7 +265,7 @@ export async function pushWithServiceAccount(
     const current = (await sheetsFetch(
       creds,
       token,
-      `/values/${encodeURIComponent(SHEET_TABS.PLANS)}!A:O`
+      `/values/${encodeURIComponent(SHEET_TABS.PLANS)}!A:P`
     )) as { values?: unknown[][] };
     const existingObjs = valuesToObjects(current.values).filter(
       (r) => !planIds.has(String(r.plan_id ?? ""))
@@ -281,7 +281,7 @@ export async function pushWithServiceAccount(
     await sheetsFetch(
       creds,
       token,
-      `/values/${encodeURIComponent(SHEET_TABS.PLANS)}!A:O:clear`,
+      `/values/${encodeURIComponent(SHEET_TABS.PLANS)}!A:P:clear`,
       { method: "POST" }
     );
     await sheetsFetch(

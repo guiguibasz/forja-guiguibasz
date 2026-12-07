@@ -21,6 +21,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Treino A · Push (Peito, Ombro e Tríceps)",
         order: 1,
         focus: "Empurrar",
+        weekdays: ["seg", "qui"],
         exercises: [
           {
             exerciseId: "supino-reto-barra",
@@ -78,6 +79,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Treino B · Pull (Costas, Posterior de Ombro e Bíceps)",
         order: 2,
         focus: "Puxar",
+        weekdays: ["ter", "sex"],
         exercises: [
           {
             exerciseId: "puxada-frontal",
@@ -134,6 +136,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Treino C · Legs (Pernas Completo & Core)",
         order: 3,
         focus: "Pernas",
+        weekdays: ["qua", "sab"],
         exercises: [
           {
             exerciseId: "agachamento-livre",
@@ -202,6 +205,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Upper A · Força Superior",
         order: 1,
         focus: "Superiores (Força)",
+        weekdays: ["seg"],
         exercises: [
           {
             exerciseId: "supino-reto-barra",
@@ -258,6 +262,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Lower A · Foco Quadríceps",
         order: 2,
         focus: "Inferiores (Quadríceps)",
+        weekdays: ["ter"],
         exercises: [
           {
             exerciseId: "agachamento-livre",
@@ -306,6 +311,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Upper B · Hipertrofia Superior",
         order: 3,
         focus: "Superiores (Volume)",
+        weekdays: ["qui"],
         exercises: [
           {
             exerciseId: "supino-inclinado-halter",
@@ -362,6 +368,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Lower B · Foco Posterior & Glúteo",
         order: 4,
         focus: "Inferiores (Posterior)",
+        weekdays: ["sex"],
         exercises: [
           {
             exerciseId: "stiff-barra",
@@ -421,6 +428,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Full Body A",
         order: 1,
         focus: "Corpo todo",
+        weekdays: ["seg"],
         exercises: [
           {
             exerciseId: "agachamento-livre",
@@ -469,6 +477,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Full Body B",
         order: 2,
         focus: "Corpo todo",
+        weekdays: ["qua"],
         exercises: [
           {
             exerciseId: "stiff-barra",
@@ -517,6 +526,7 @@ export const STARTER_PLANS: WorkoutPlan[] = [
         name: "Full Body C",
         order: 3,
         focus: "Corpo todo",
+        weekdays: ["sex"],
         exercises: [
           {
             exerciseId: "leg-press-45",

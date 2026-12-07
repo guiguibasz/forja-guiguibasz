@@ -33,6 +33,7 @@ export const SHEET_HEADERS = {
     "rest_seconds",
     "notes",
     "updated_at",
+    "weekdays",
   ],
   [SHEET_TABS.LOGS]: [
     "log_id",

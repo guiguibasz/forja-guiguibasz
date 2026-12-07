@@ -33,11 +33,15 @@ export interface PlanExercise {
   notes?: string;
 }
 
+export type WeekdayKey = "dom" | "seg" | "ter" | "qua" | "qui" | "sex" | "sab";
+
 export interface WorkoutDay {
   id: string;
   name: string;
   order: number;
   focus?: string;
+  /** Optional assigned weekdays for calendar scheduling (e.g. ["seg", "qui"]) */
+  weekdays?: WeekdayKey[];
   exercises: PlanExercise[];
 }
 

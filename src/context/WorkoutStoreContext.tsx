@@ -22,12 +22,14 @@ import {
   type EnvSyncAvailability,
 } from "@/lib/sync-client";
 import { getLocalDateStr } from "@/lib/metrics";
+import { getScheduledDayForDate, WEEKDAYS_ORDERED } from "@/lib/schedule";
 import type {
   AppDatabaseState,
   BodyMetric,
   ExerciseDefinition,
   SetLog,
   SyncConfig,
+  WeekdayKey,
   WorkoutPlan,
 } from "@/types/workout";
 
@@ -54,6 +56,10 @@ interface WorkoutStoreContextValue {
   setActiveDay: (planId: string, dayId: string) => void;
   setActivePlan: (planId: string) => void;
   upsertPlan: (plan: WorkoutPlan, activate?: boolean) => void;
+  updatePlanWeekSchedule: (
+    planId: string,
+    schedule: Record<WeekdayKey, string | "rest">
+  ) => void;
   deletePlan: (planId: string) => void;
   logSet: (
     entry: Omit<SetLog, "logId" | "timestamp" | "date" | "synced"> & {
@@ -276,7 +282,8 @@ export function WorkoutStoreProvider({
     if (remembered && activePlan.days.some((d) => d.id === remembered)) {
       return remembered;
     }
-    return activePlan.days[0]?.id ?? "";
+    const scheduledToday = getScheduledDayForDate(activePlan, getLocalDateStr());
+    return scheduledToday?.id ?? activePlan.days[0]?.id ?? "";
   }, [activePlan, state.activeDayByPlan]);
 
   const setActiveDay = useCallback((planId: string, dayId: string) => {
@@ -352,6 +359,40 @@ export function WorkoutStoreProvider({
       };
     });
   }, []);
+
+  const updatePlanWeekSchedule = useCallback(
+    (planId: string, schedule: Record<WeekdayKey, string | "rest">) => {
+      const now = new Date().toISOString();
+      setState((prev) => {
+        let updatedTarget: WorkoutPlan | undefined;
+        const nextPlans = prev.plans.map((p) => {
+          if (p.id !== planId) return p;
+          const nextDays = p.days.map((day) => {
+            const weekdays = WEEKDAYS_ORDERED.filter(
+              (w) => schedule[w.key] === day.id
+            ).map((w) => w.key);
+            return { ...day, weekdays };
+          });
+          updatedTarget = { ...p, updatedAt: now, days: nextDays };
+          return updatedTarget;
+        });
+
+        return {
+          ...prev,
+          plans: nextPlans,
+          outbox: updatedTarget
+            ? appendOutbox(prev.outbox, {
+                id: `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                createdAt: now,
+                type: "upsert_plan",
+                payload: updatedTarget,
+              })
+            : prev.outbox,
+        };
+      });
+    },
+    []
+  );
 
   const deletePlan = useCallback((planId: string) => {
     setState((prev) => {
@@ -537,6 +578,7 @@ export function WorkoutStoreProvider({
     setActiveDay,
     setActivePlan,
     upsertPlan,
+    updatePlanWeekSchedule,
     deletePlan,
     logSet,
     removeSetLog,

@@ -56,12 +56,38 @@ function openDatabase(): Promise<IDBDatabase | null> {
   });
 }
 
+function backfillStarterWeekdays(plans: WorkoutPlan[]): WorkoutPlan[] {
+  const starterById = new Map(STARTER_PLANS.map((s) => [s.id, s]));
+  return plans.map((plan) => {
+    const starter = starterById.get(plan.id);
+    if (!starter) return plan;
+    const hasAnyWeekdays = plan.days.some(
+      (d) => d.weekdays && d.weekdays.length > 0
+    );
+    if (hasAnyWeekdays) return plan;
+    return {
+      ...plan,
+      days: plan.days.map((day) => {
+        const starterDay = starter.days.find((sd) => sd.id === day.id);
+        return starterDay?.weekdays
+          ? { ...day, weekdays: [...starterDay.weekdays] }
+          : day;
+      }),
+    };
+  });
+}
+
 function mergeWithDefaults(partial: Partial<AppDatabaseState> | null): AppDatabaseState {
   const initial = createInitialState();
   if (!partial) return initial;
 
+  const plans =
+    partial.plans && partial.plans.length > 0
+      ? backfillStarterWeekdays(partial.plans)
+      : initial.plans;
+
   return {
-    plans: partial.plans && partial.plans.length > 0 ? partial.plans : initial.plans,
+    plans,
     logs: Array.isArray(partial.logs) ? partial.logs : [],
     metrics: Array.isArray(partial.metrics) ? partial.metrics : [],
     customExercises: Array.isArray(partial.customExercises)

@@ -9,6 +9,7 @@ import {
   Cloud,
   CloudOff,
   Dumbbell,
+  Home,
   RefreshCw,
   Share,
   Sparkles,
@@ -19,7 +20,8 @@ import { useWorkoutStore } from "@/context/WorkoutStoreContext";
 import { RestTimerBanner } from "@/components/RestTimerBanner";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Treinar", icon: Dumbbell },
+  { href: "/", label: "Início", icon: Home },
+  { href: "/treino", label: "Treino", icon: Dumbbell },
   { href: "/evolucao", label: "Evolução", icon: Activity },
   { href: "/fichas", label: "Fichas", icon: ClipboardList },
   { href: "/conectar", label: "Instinct", icon: Sparkles },
@@ -178,10 +180,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 aria-label={label}
-                className={`flex h-11 items-center rounded-full transition-all duration-200 active:scale-95 ${
+                className={`flex h-10 items-center rounded-full transition-all duration-200 active:scale-95 ${
                   active
-                    ? "gap-2.5 bg-[#050507] pl-4 pr-1.5 text-white ring-1 ring-white/12"
-                    : "w-11 justify-center bg-white/[0.05] text-zinc-400 hover:bg-white/10 hover:text-white"
+                    ? "gap-2 bg-[#050507] pl-3.5 pr-1.5 text-white ring-1 ring-white/12"
+                    : "w-10 justify-center bg-white/[0.05] text-zinc-400 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 {active ? (
@@ -189,8 +191,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <span className="text-xs font-semibold tracking-tight">
                       {label}
                     </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#050507] shadow-sm">
-                      <Icon className="h-4 w-4" strokeWidth={2.3} />
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#050507] shadow-sm">
+                      <Icon className="h-3.5 w-3.5" strokeWidth={2.3} />
                     </span>
                   </>
                 ) : (
