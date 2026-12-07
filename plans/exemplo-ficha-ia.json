@@ -1,0 +1,89 @@
+{
+  "name": "Hipertrofia ABCD · Exemplo IA",
+  "description": "Modelo pronto para seu agente de IA ou Instinct gerar e salvar no GitHub.",
+  "days": [
+    {
+      "name": "Treino A · Peito & Tríceps",
+      "focus": "Empurrar",
+      "exercises": [
+        {
+          "name": "Supino Inclinado Halter",
+          "muscleGroup": "Peito",
+          "targetSets": 4,
+          "targetReps": "8-10",
+          "restSeconds": 120,
+          "notes": "Controlar 2s na descida"
+        },
+        {
+          "name": "Supino Reto Barra",
+          "muscleGroup": "Peito",
+          "targetSets": 3,
+          "targetReps": "6-8",
+          "restSeconds": 120
+        },
+        {
+          "name": "Crucifixo Máquina (Peck Deck)",
+          "muscleGroup": "Peito",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "restSeconds": 60
+        },
+        {
+          "name": "Tríceps Francês Polia",
+          "muscleGroup": "Tríceps",
+          "targetSets": 3,
+          "targetReps": "10-12",
+          "restSeconds": 60
+        },
+        {
+          "name": "Tríceps Corda na Polia",
+          "muscleGroup": "Tríceps",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "name": "Treino B · Costas & Bíceps",
+      "focus": "Puxar",
+      "exercises": [
+        {
+          "name": "Puxada Frontal Pronada",
+          "muscleGroup": "Costas",
+          "targetSets": 4,
+          "targetReps": "8-12",
+          "restSeconds": 90
+        },
+        {
+          "name": "Remada Baixa Triângulo",
+          "muscleGroup": "Costas",
+          "targetSets": 4,
+          "targetReps": "8-12",
+          "restSeconds": 90
+        },
+        {
+          "name": "Face Pull na Polia",
+          "muscleGroup": "Ombros",
+          "targetSets": 3,
+          "targetReps": "12-15",
+          "restSeconds": 60
+        },
+        {
+          "name": "Rosca Direta Barra W",
+          "muscleGroup": "Bíceps",
+          "targetSets": 3,
+          "targetReps": "8-10",
+          "restSeconds": 75
+        },
+        {
+          "name": "Rosca Martelo Halter",
+          "muscleGroup": "Bíceps",
+          "targetSets": 3,
+          "targetReps": "10-12",
+          "restSeconds": 60
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeAllExercisePRs,
+  computeExerciseHistory,
+  estimate1RM,
+} from "@/lib/metrics";
+import {
+  normalizeGitHubRawUrl,
+  parseWorkoutPlanInput,
+  planToSheetRows,
+  sheetRowsToPlans,
+} from "@/lib/plan-parser";
+import {
+  parseFlexibleNumber,
+  sheetRowsToSetLogs,
+} from "@/lib/sheets-normalizer";
+import { mergeSetLogs } from "@/lib/storage";
+import { STARTER_PLANS } from "@/data/starter-plans";
+import type { SetLog } from "@/types/workout";
+
+describe("plan-parser", () => {
+  it("parses JSON wrapped in markdown code fences", () => {
+    const input = `Aqui está sua ficha:
+\`\`\`json
+{
+  "name": "Treino Força IA",
+  "days": [
+    {
+      "name": "Treino A · Empurrar",
+      "exercises": [
+        { "name": "Supino Reto Barra", "targetSets": 4, "targetReps": "6-8", "restSeconds": 120 }
+      ]
+    }
+  ]
+}
+\`\`\``;
+    const res = parseWorkoutPlanInput(input);
+    expect(res.formatDetected).toBe("json");
+    expect(res.plan.name).toBe("Treino Força IA");
+    expect(res.plan.days).toHaveLength(1);
+    expect(res.plan.days[0].exercises[0].exerciseId).toBe("supino-reto-barra");
+    expect(res.plan.days[0].exercises[0].muscleGroup).toBe("Peito");
+  });
+
+  it("parses Portuguese markdown workout lists with sets, reps, rest, and notes", () => {
+    const md = `# Ficha Hipertrofia
+## Treino A - Peito
+- Supino Inclinado Halter: 4x8-10 (90s)
+- Crucifixo Máquina: 3x12-15 | 60s segurar 1s no pico
+## Treino B - Costas
+1. Puxada Frontal: 4 x 10 (1m30s)`;
+    const res = parseWorkoutPlanInput(md);
+    expect(res.formatDetected).toBe("markdown");
+    expect(res.plan.name).toBe("Ficha Hipertrofia");
+    expect(res.plan.days).toHaveLength(2);
+    expect(res.plan.days[0].exercises[0].targetSets).toBe(4);
+    expect(res.plan.days[0].exercises[0].targetReps).toBe("8-10");
+    expect(res.plan.days[0].exercises[0].restSeconds).toBe(90);
+    expect(res.plan.days[0].exercises[1].restSeconds).toBe(60);
+    expect(res.plan.days[1].exercises[0].exerciseId).toBe("puxada-frontal");
+  });
+
+  it("round-trips a starter plan to Google Sheet rows and back", () => {
+    const ppl = STARTER_PLANS[0];
+    const rows = planToSheetRows(ppl);
+    const restored = sheetRowsToPlans(rows);
+    expect(restored).toHaveLength(1);
+    expect(restored[0].id).toBe(ppl.id);
+    expect(restored[0].days.length).toBe(ppl.days.length);
+    expect(restored[0].days[0].exercises[0].name).toBe(
+      ppl.days[0].exercises[0].name
+    );
+  });
+
+  it("normalizes GitHub blob links to raw URLs", () => {
+    expect(
+      normalizeGitHubRawUrl(
+        "https://github.com/user/repo/blob/main/plans/ficha.json"
+      )
+    ).toBe("https://raw.githubusercontent.com/user/repo/main/plans/ficha.json");
+  });
+});
+
+describe("sheets-normalizer and metrics", () => {
+  it("parses Brazilian comma decimals and Instinct partial rows", () => {
+    expect(parseFlexibleNumber("32,5 kg")).toBe(32.5);
+
+    const logs = sheetRowsToSetLogs([
+      {
+        date: "04/12/2026",
+        exercise_name: "Supino reto",
+        set_number: 1,
+        weight_kg: "82,5",
+        reps: 8,
+        rpe: "8,5",
+        source: "instinct",
+      },
+    ]);
+
+    expect(logs).toHaveLength(1);
+    expect(logs[0].date).toBe("2026-12-04");
+    expect(logs[0].exerciseId).toBe("supino-reto-barra");
+    expect(logs[0].weightKg).toBe(82.5);
+    expect(logs[0].rpe).toBe(8.5);
+    expect(logs[0].source).toBe("instinct");
+  });
+
+  it("computes exercise progression, 1RM, and PRs across mixed app + Instinct logs", () => {
+    const logs: SetLog[] = [
+      {
+        logId: "l1",
+        date: "2026-12-01",
+        timestamp: "2026-12-01T18:00:00.000Z",
+        source: "app",
+        planId: "starter-ppl",
+        dayName: "Treino A",
+        exerciseId: "supino-reto-barra",
+        exerciseName: "Supino Reto Barra",
+        setNumber: 1,
+        weightKg: 80,
+        reps: 10,
+        status: "done",
+      },
+      {
+        logId: "l2",
+        date: "2026-12-04",
+        timestamp: "2026-12-04T18:10:00.000Z",
+        source: "instinct",
+        planId: "instinct-direct",
+        dayName: "Treino A",
+        exerciseId: "",
+        exerciseName: "Supino reto",
+        setNumber: 1,
+        weightKg: 85,
+        reps: 8,
+        status: "done",
+      },
+    ];
+
+    expect(estimate1RM(80, 10)).toBeCloseTo(106.7, 1);
+
+    const history = computeExerciseHistory(logs, "supino-reto-barra");
+    expect(history).toHaveLength(2);
+    expect(history[1].maxWeightKg).toBe(85);
+    expect(history[1].sources).toContain("instinct");
+
+    const prs = computeAllExercisePRs(logs);
+    expect(prs[0].maxWeightKg).toBe(85);
+    expect(prs[0].totalSets).toBe(2);
+  });
+
+  it("preserves unsynced offline logs when merging remote logs", () => {
+    const local: SetLog[] = [
+      {
+        logId: "offline-1",
+        date: "2026-12-04",
+        timestamp: "2026-12-04T19:00:00.000Z",
+        source: "app",
+        planId: "starter-ppl",
+        dayName: "Treino A",
+        exerciseId: "supino-reto-barra",
+        exerciseName: "Supino Reto Barra",
+        setNumber: 1,
+        weightKg: 90,
+        reps: 6,
+        status: "done",
+        synced: false,
+      },
+    ];
+    const remote: SetLog[] = [
+      {
+        logId: "instinct-1",
+        date: "2026-12-03",
+        timestamp: "2026-12-03T19:00:00.000Z",
+        source: "instinct",
+        planId: "instinct-direct",
+        dayName: "Treino B",
+        exerciseId: "puxada-frontal",
+        exerciseName: "Puxada Frontal Pronada",
+        setNumber: 1,
+        weightKg: 70,
+        reps: 10,
+        status: "done",
+        synced: true,
+      },
+    ];
+
+    const merged = mergeSetLogs(local, remote);
+    expect(merged).toHaveLength(2);
+    expect(merged.some((l) => l.logId === "offline-1" && l.synced === false)).toBe(true);
+    expect(merged.some((l) => l.logId === "instinct-1")).toBe(true);
+  });
+});
