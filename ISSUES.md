@@ -25,3 +25,13 @@ Lista de ideias e evoluções futuras para decidirmos depois se vale implementar
 ### 3. Trava opcional de PIN para acesso ao app
 - **Status:** Pendente / Somente se precisar no futuro
 - **Contexto:** Hoje os dados pessoais e a URL do Apps Script ficam salvos apenas localmente no iPhone, então terceiros que abrirem o link da Vercel veem só as fichas genéricas vazias. Só será necessário adicionar PIN de 4 dígitos se um dia `APPS_SCRIPT_URL` / `APPS_SCRIPT_TOKEN` forem colocados nas Environment Variables da Vercel.
+
+---
+
+### 4. Conexão com o Garmin (Garmin Connect / Saúde & Atividades)
+- **Status:** Próxima prioridade
+- **Contexto:** Integrar dados do relógio Garmin no Forja e na planilha Google Sheets (e disponibilizar esses sinais para a skill `forja-coach` e para o Instinct ajustarem recuperação/volume).
+- **Pontos a avaliar quando formos implementar:**
+  - Quais métricas trazer: atividades registradas (musculação, corrida/cardio), frequência cardíaca média/máxima, calorias, sono/Body Battery/HRV e passos.
+  - Melhor caminho gratuito e confiável: avaliar ponte via exportação/sync Garmin Connect, Apple Saúde (Atalhos do iOS enviando para o webhook/Sheets) ou script agendado gravando em uma nova aba (ex.: `Garmin_Saude`) na planilha.
+  - Exibição no Dashboard inicial e na aba **Evolução** (cards de recuperação/sono/FC e cardios no calendário semanal).
