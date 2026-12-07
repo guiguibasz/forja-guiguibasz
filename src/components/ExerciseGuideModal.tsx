@@ -50,84 +50,92 @@ export function ExerciseGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-zinc-800 bg-zinc-950 p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
+        className="bento-card max-h-[86dvh] w-full max-w-md overflow-y-auto rounded-b-none p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 glow-amber opacity-35"
+        />
+
+        <div className="relative mb-4 flex items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+            <span className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-[#d4ff33]">
               {def?.muscleGroup ?? exercise.muscleGroup}
             </span>
-            <h2 className="mt-1.5 text-lg font-bold text-white">
+            <h2 className="mt-2 text-lg font-semibold tracking-tight text-white">
               {exercise.name}
             </h2>
             <p className="text-xs text-zinc-400">
               {def?.equipment || "Equipamento padrão"} · Meta{" "}
-              {exercise.targetSets}×{exercise.targetReps} · Descanso{" "}
-              {exercise.restSeconds}s
+              <span className="font-telemetry">
+                {exercise.targetSets}×{exercise.targetReps}
+              </span>{" "}
+              ·{" "}
+              <span className="font-telemetry">{exercise.restSeconds}s</span>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-zinc-400 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Quick stats */}
-        <div className="mb-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3">
-            <div className="text-[11px] uppercase tracking-wider text-zinc-500">
-              Recorde de carga
+        {/* Quick Telemetry */}
+        <div className="relative mb-4 grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl border border-white/[0.08] bg-black/45 p-3.5">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+              Recorde
             </div>
-            <div className="mt-0.5 text-lg font-bold text-emerald-400">
+            <div className="font-telemetry mt-1 text-xl font-light text-[#d4ff33]">
               {prWeight > 0 ? `${prWeight} kg` : "—"}
             </div>
           </div>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3">
-            <div className="text-[11px] uppercase tracking-wider text-zinc-500">
+          <div className="rounded-2xl border border-white/[0.08] bg-black/45 p-3.5">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
               Último treino
             </div>
-            <div className="mt-0.5 text-sm font-semibold text-zinc-200">
+            <div className="mt-1 text-sm font-medium text-zinc-200">
               {lastSession
                 ? `${lastSession.maxWeightKg}kg · ${lastSession.totalSets} séries`
-                : "Ainda não registrado"}
+                : "Sem histórico"}
             </div>
           </div>
         </div>
 
         {def ? (
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-3.5">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+          <div className="relative space-y-3">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+              <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2ee59d]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Pontos-chave de execução
               </h3>
               <ul className="space-y-1.5 text-sm text-zinc-200">
                 {def.cues.map((cue, idx) => (
                   <li key={idx} className="flex gap-2">
-                    <span className="text-emerald-500">•</span>
+                    <span className="text-[#2ee59d]">•</span>
                     <span>{cue}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/50 p-3.5">
-              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-400">
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+              <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#ff8a3d]">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                Erros comuns para evitar
+                Erros para evitar
               </h3>
               <ul className="space-y-1.5 text-sm text-zinc-300">
                 {def.commonMistakes.map((err, idx) => (
                   <li key={idx} className="flex gap-2">
-                    <span className="text-amber-500">•</span>
+                    <span className="text-[#ff8a3d]">•</span>
                     <span>{err}</span>
                   </li>
                 ))}
@@ -135,27 +143,27 @@ export function ExerciseGuideModal({
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-3.5 text-sm text-zinc-400">
+          <div className="relative rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5 text-sm text-zinc-400">
             Exercício customizado da sua ficha. Use o botão abaixo para ver vídeo
             de execução ou perguntar direto pro Instinct.
           </div>
         )}
 
         {exercise.notes && (
-          <div className="mt-3 rounded-2xl border border-sky-500/20 bg-sky-950/20 p-3 text-xs text-sky-200">
+          <div className="relative mt-3 rounded-2xl border border-sky-400/20 bg-sky-500/10 p-3 text-xs text-sky-200">
             <span className="font-semibold">Obs. da ficha:</span>{" "}
             {exercise.notes}
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="relative mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <a
             href={`https://www.youtube.com/results?search_query=${ytQuery}`}
             target="_blank"
             rel="noreferrer"
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm font-medium text-zinc-100 active:scale-98"
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white active:scale-95"
           >
-            <ExternalLink className="h-4 w-4 text-zinc-400" />
+            <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
             Ver execução (YouTube)
           </a>
           <button
@@ -164,9 +172,9 @@ export function ExerciseGuideModal({
               navigator.clipboard?.writeText(instinctPrompt).catch(() => undefined);
               onClose();
             }}
-            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-emerald-500/15 px-3 py-2.5 text-sm font-semibold text-emerald-300 active:scale-98"
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#050507] active:scale-95"
           >
-            <MessageCircle className="h-4 w-4" />
+            <MessageCircle className="h-3.5 w-3.5" />
             Copiar dúvida p/ Instinct
           </button>
         </div>

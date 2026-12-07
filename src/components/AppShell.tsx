@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
+  Activity,
   ClipboardList,
   Cloud,
   CloudOff,
@@ -13,14 +13,15 @@ import {
   Share,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
 import { RestTimerBanner } from "@/components/RestTimerBanner";
 
 const NAV_ITEMS = [
   { href: "/", label: "Treinar", icon: Dumbbell },
+  { href: "/evolucao", label: "Evolução", icon: Activity },
   { href: "/fichas", label: "Fichas", icon: ClipboardList },
-  { href: "/evolucao", label: "Evolução", icon: BarChart3 },
   { href: "/conectar", label: "Instinct", icon: Sparkles },
 ];
 
@@ -44,7 +45,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+      (window.navigator as unknown as { standalone?: boolean }).standalone ===
+        true;
     const dismissed = window.localStorage.getItem("forja-ios-tip-dismissed");
     if (isIos && !isStandalone && !dismissed) {
       setShowIosInstallTip(true);
@@ -54,61 +56,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pendingCount = state.outbox.length;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-zinc-950">
-      {/* Sticky iOS-friendly Header */}
-      <header className="safe-pt sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 px-4 pb-2.5 backdrop-blur-xl">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-              <Dumbbell className="h-4 w-4" />
+    <div className="relative mx-auto flex min-h-dvh max-w-md flex-col bg-[#050507]">
+      {/* Subtle atmospheric top ambient backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-72 max-w-md bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06)_0%,rgba(5,5,7,0)_72%)]"
+      />
+
+      {/* Minimalist Frosted Glass Header */}
+      <header className="safe-pt sticky top-0 z-30 bg-[#050507]/75 px-4 pb-3 backdrop-blur-2xl">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-white/15 to-white/[0.03] shadow-inner">
+              <Dumbbell className="h-4 w-4 text-white" />
             </div>
             <div>
-              <h1 className="text-sm font-bold tracking-tight text-white">
-                Forja Treino
-              </h1>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-sm font-semibold tracking-tight text-white">
+                Forja
+              </p>
+              <p className="flex items-center gap-1 text-[11px] text-zinc-400">
+                <Zap className="h-3 w-3 text-[#d4ff33]" />
                 {!isOnline
-                  ? "Modo offline · salvo no iPhone"
+                  ? "Offline · salvo no iPhone"
                   : pendingCount > 0
-                    ? `${pendingCount} pendência(s) para planilha`
+                    ? `${pendingCount} pendência(s) na fila`
                     : remoteConfigured
-                      ? "Sheets conectado"
-                      : "Modo local (sem planilha)"}
+                      ? "Sheets + Instinct ativos"
+                      : "Base local pronta"}
               </p>
             </div>
           </div>
 
+          {/* Circular Glass Sync Button */}
           <button
             type="button"
             onClick={() => syncNow()}
             disabled={isSyncing}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
-              !isOnline
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                : pendingCount > 0
-                  ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                  : remoteConfigured
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                    : "border-zinc-800 bg-zinc-900 text-zinc-300"
-            }`}
+            aria-label="Sincronizar com Google Sheets"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-zinc-200 backdrop-blur-md transition hover:bg-white/10 active:scale-95"
           >
             {isSyncing ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              <RefreshCw className="h-4 w-4 animate-spin text-[#d4ff33]" />
             ) : !isOnline ? (
-              <CloudOff className="h-3.5 w-3.5" />
+              <CloudOff className="h-4 w-4 text-amber-400" />
             ) : (
-              <Cloud className="h-3.5 w-3.5" />
+              <Cloud className="h-4 w-4" />
             )}
-            <span>{isSyncing ? "Sync..." : "Sync"}</span>
+
+            {/* Status dot like Image 1's notification badge */}
+            <span
+              className={`absolute right-2 top-2 h-2 w-2 rounded-full ring-2 ring-[#050507] ${
+                !isOnline || pendingCount > 0
+                  ? "bg-[#ff8a3d]"
+                  : remoteConfigured
+                    ? "bg-[#2ee59d]"
+                    : "bg-zinc-500"
+              }`}
+            />
           </button>
         </div>
 
         {(syncMessage || syncError) && (
           <div
-            className={`mt-2 flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs ${
+            className={`mt-2.5 flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs backdrop-blur-xl ${
               syncError
-                ? "bg-red-500/15 text-red-300"
-                : "bg-emerald-500/15 text-emerald-300"
+                ? "border-red-500/30 bg-red-500/10 text-red-200"
+                : "border-[#2ee59d]/30 bg-[#2ee59d]/10 text-[#a7f3d0]"
             }`}
           >
             <span>{syncError || syncMessage}</span>
@@ -123,12 +136,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {showIosInstallTip && (
-          <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.06] px-3.5 py-2 text-xs text-zinc-200 backdrop-blur-xl">
             <div className="flex items-center gap-2">
-              <Share className="h-4 w-4 shrink-0 text-sky-400" />
+              <Share className="h-4 w-4 shrink-0 text-[#d4ff33]" />
               <span>
-                Para instalar grátis no iPhone: toque em{" "}
-                <strong>Compartilhar</strong> e{" "}
+                Instalar no iPhone: toque em <strong>Compartilhar</strong> →{" "}
                 <strong>Adicionar à Tela de Início</strong>.
               </span>
             </div>
@@ -138,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 setShowIosInstallTip(false);
                 window.localStorage.setItem("forja-ios-tip-dismissed", "1");
               }}
-              className="shrink-0 text-sky-300"
+              className="shrink-0 text-zinc-400"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -147,14 +159,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pb-32 pt-4">{children}</main>
+      <main className="relative z-10 flex-1 px-4 pb-36 pt-2">{children}</main>
 
       {/* Floating Rest Timer */}
       <RestTimerBanner />
 
-      {/* Bottom Tab Bar (Thumb-reachable on iPhone 17 Pro) */}
-      <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-zinc-800/80 bg-zinc-950/95 px-2 pt-1.5 backdrop-blur-xl">
-        <div className="grid grid-cols-4 gap-1">
+      {/* Signature Floating Capsule Pill Dock (inspired by Image 1) */}
+      <div className="safe-pb pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-md justify-center px-4">
+        <nav
+          aria-label="Navegação principal"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/12 bg-[#12141a]/88 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+        >
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active =
               href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -162,19 +177,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition ${
+                aria-label={label}
+                className={`flex h-11 items-center rounded-full transition-all duration-200 active:scale-95 ${
                   active
-                    ? "bg-emerald-500/12 text-emerald-400"
-                    : "text-zinc-400 hover:text-zinc-200"
+                    ? "gap-2.5 bg-[#050507] pl-4 pr-1.5 text-white ring-1 ring-white/12"
+                    : "w-11 justify-center bg-white/[0.05] text-zinc-400 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
-                <span>{label}</span>
+                {active ? (
+                  <>
+                    <span className="text-xs font-semibold tracking-tight">
+                      {label}
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#050507] shadow-sm">
+                      <Icon className="h-4 w-4" strokeWidth={2.3} />
+                    </span>
+                  </>
+                ) : (
+                  <Icon className="h-4 w-4" strokeWidth={1.9} />
+                )}
               </Link>
             );
           })}
-        </div>
-      </nav>
+        </nav>
+      </div>
     </div>
   );
 }

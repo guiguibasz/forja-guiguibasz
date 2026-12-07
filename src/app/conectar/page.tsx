@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
+import { MiniRingProgress } from "@/components/RadialGauge";
 
 const INSTINCT_WHATSAPP_EXAMPLES = [
   {
@@ -65,7 +66,7 @@ export default function ConectarPage() {
       setTimeout(() => setCopiedCode(false), 2500);
     } catch {
       alert(
-        "Não foi possível copiar automaticamente. Você pode copiar direto de google-apps-script/Code.gs no seu repositório."
+        "Não foi possível copiar automaticamente. Copie de google-apps-script/Code.gs no seu GitHub."
       );
     }
   };
@@ -101,49 +102,57 @@ export default function ConectarPage() {
 
   return (
     <div className="space-y-5">
-      {/* Connection Status */}
-      <section className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-sky-950/25 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
-              <Cloud className="h-3 w-3" />
-              Google Sheets + Instinct
-            </span>
-            <h2 className="mt-1.5 text-base font-bold text-white">
-              Base compartilhada em tempo real
-            </h2>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              Você registra no app e o Instinct lê/escreve na mesma planilha
-              pelo WhatsApp. Custo R$ 0.
-            </p>
+      {/* Editorial Header */}
+      <div className="px-0.5 pt-1">
+        <h1 className="text-[26px] font-medium tracking-tight text-white">
+          Conexão{" "}
+          <span className="font-editorial text-[32px] italic font-normal text-zinc-100">
+            Instinct & Base.
+          </span>
+        </h1>
+        <p className="mt-0.5 text-xs text-zinc-400">
+          App e WhatsApp lendo e escrevendo na mesma planilha Google Sheets.
+        </p>
+      </div>
+
+      {/* Hero Connection Telemetry Card */}
+      <section className="bento-card p-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 glow-sky opacity-60"
+        />
+
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <MiniRingProgress
+              value={remoteConfigured ? 1 : 0}
+              max={1}
+              size={46}
+              strokeColor={remoteConfigured ? "#38bdf8" : "#71717a"}
+            >
+              <Cloud className="h-4 w-4 text-sky-300" />
+            </MiniRingProgress>
+            <div>
+              <p className="text-sm font-semibold text-white">
+                {remoteConfigured ? "Planilha Conectada" : "Modo Local no iPhone"}
+              </p>
+              <p className="font-telemetry text-[11px] text-zinc-400">
+                {state.outbox.length} pendência(s) na fila
+              </p>
+            </div>
           </div>
+
+          <span className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+            R$ 0
+          </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
-            <span className="text-[10px] uppercase tracking-wider text-zinc-500">
-              Status
-            </span>
-            <p className="mt-0.5 font-semibold text-zinc-100">
-              {remoteConfigured ? "Conectado" : "Só local no iPhone"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-2.5">
-            <span className="text-[10px] uppercase tracking-wider text-zinc-500">
-              Fila offline
-            </span>
-            <p className="mt-0.5 font-semibold text-zinc-100">
-              {state.outbox.length} pendência(s)
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="relative mt-4 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => syncNow()}
             disabled={isSyncing}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3 text-xs font-bold text-zinc-950 disabled:opacity-50 active:scale-98"
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-semibold text-[#050507] disabled:opacity-50 active:scale-98"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`}
@@ -156,20 +165,20 @@ export default function ConectarPage() {
               href={state.syncConfig.sheetUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-200"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-4 text-xs font-semibold text-white"
             >
-              Abrir Planilha
+              Planilha
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
         </div>
       </section>
 
-      {/* 2-minute Google Apps Script setup */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4">
-        <h3 className="text-sm font-bold text-white">
-          Conectar Google Sheets em 2 minutos (grátis)
-        </h3>
+      {/* 2-minute Google Apps Script Setup */}
+      <section className="bento-card p-4">
+        <h2 className="text-sm font-semibold text-white">
+          Conectar Google Sheets em 2 minutos
+        </h2>
         <ol className="mt-2.5 space-y-2 text-xs text-zinc-300">
           <li>
             1. Crie uma planilha em{" "}
@@ -177,28 +186,28 @@ export default function ConectarPage() {
               href="https://sheets.new"
               target="_blank"
               rel="noreferrer"
-              className="text-emerald-400 underline"
+              className="text-[#d4ff33] underline"
             >
               sheets.new
             </a>{" "}
             e abra <strong>Extensões → Apps Script</strong>.
           </li>
           <li>
-            2. Cole o código da ponte (botão abaixo), troque o{" "}
-            <code className="rounded bg-zinc-800 px-1">SYNC_TOKEN</code> e rode{" "}
-            <strong>setupSheet</strong> uma vez para criar as 4 abas.
+            2. Cole o código da ponte, troque{" "}
+            <code className="rounded bg-white/10 px-1.5 py-0.5">SYNC_TOKEN</code>{" "}
+            e rode <strong>setupSheet</strong> uma vez.
           </li>
           <li>
             3. Clique em <strong>Implantar → App da Web</strong> (Executar como:{" "}
             <em>Eu</em> / Acesso: <em>Qualquer pessoa</em>) e cole a URL{" "}
-            <code className="rounded bg-zinc-800 px-1">/exec</code> abaixo.
+            <code className="rounded bg-white/10 px-1.5 py-0.5">/exec</code>.
           </li>
         </ol>
 
         <button
           type="button"
           onClick={handleCopyAppsScript}
-          className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-300 active:scale-98"
+          className="mt-3.5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.07] px-4 text-xs font-semibold text-[#d4ff33] active:scale-98"
         >
           {copiedCode ? (
             <Check className="h-4 w-4" />
@@ -207,12 +216,12 @@ export default function ConectarPage() {
           )}
           {copiedCode
             ? "Código Code.gs copiado!"
-            : "Copiar código Google Apps Script (Code.gs)"}
+            : "Copiar Google Apps Script (Code.gs)"}
         </button>
 
-        <form onSubmit={handleSaveAndSync} className="mt-4 space-y-2.5">
+        <form onSubmit={handleSaveAndSync} className="mt-4 space-y-3">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
               URL do Web App (Apps Script)
             </label>
             <input
@@ -220,12 +229,12 @@ export default function ConectarPage() {
               value={appsScriptUrl}
               onChange={(e) => setAppsScriptUrl(e.target.value)}
               placeholder="https://script.google.com/macros/s/.../exec"
-              className="min-h-[42px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              className="min-h-[42px] w-full rounded-2xl border border-white/10 bg-black/45 px-3.5 text-xs text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
               Token Secreto (SYNC_TOKEN)
             </label>
             <input
@@ -233,26 +242,26 @@ export default function ConectarPage() {
               value={appsScriptToken}
               onChange={(e) => setAppsScriptToken(e.target.value)}
               placeholder="Seu token configurado no Code.gs"
-              className="min-h-[42px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              className="min-h-[42px] w-full rounded-2xl border border-white/10 bg-black/45 px-3.5 text-xs text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Seu repositório no GitHub (opcional)
+            <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+              Repositório GitHub (opcional)
             </label>
             <input
               type="url"
               value={githubRepoUrl}
               onChange={(e) => setGithubRepoUrl(e.target.value)}
-              placeholder="https://github.com/seu-usuario/app-treino-academia"
-              className="min-h-[42px] w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              placeholder="https://github.com/guiguibasz/forja-guiguibasz"
+              className="min-h-[42px] w-full rounded-2xl border border-white/10 bg-black/45 px-3.5 text-xs text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 active:scale-98"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#d4ff33] px-4 text-sm font-bold text-[#050507] active:scale-98"
           >
             {savedFlag ? (
               <>
@@ -267,15 +276,18 @@ export default function ConectarPage() {
       </section>
 
       {/* Instinct WhatsApp Cheat Sheet */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-white">
+      <section className="bento-card p-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
           <Sparkles className="h-4 w-4 text-sky-400" />
-          Mensagens prontas pro Instinct (WhatsApp)
+          Comandos prontos pro Instinct (WhatsApp)
         </h3>
         <p className="mt-1 text-xs text-zinc-400">
-          Dica: conecte esta mesma planilha e seu repo GitHub no Instinct para
-          ele ler o arquivo{" "}
-          <code className="rounded bg-zinc-800 px-1">
+          Conecte sua planilha e o repo{" "}
+          <code className="rounded bg-white/10 px-1.5 py-0.5">
+            guiguibasz/forja-guiguibasz
+          </code>{" "}
+          no Instinct para ele ler o guia{" "}
+          <code className="rounded bg-white/10 px-1.5 py-0.5">
             INSTINCT_INTEGRATION.md
           </code>
           .
@@ -285,7 +297,7 @@ export default function ConectarPage() {
           {INSTINCT_WHATSAPP_EXAMPLES.map((ex, idx) => (
             <div
               key={idx}
-              className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3"
+              className="rounded-2xl border border-white/[0.07] bg-black/45 p-3.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
@@ -299,17 +311,17 @@ export default function ConectarPage() {
                     setCopiedIdx(idx);
                     setTimeout(() => setCopiedIdx(null), 1800);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-zinc-200"
                 >
                   {copiedIdx === idx ? (
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <Check className="h-3 w-3 text-[#d4ff33]" />
                   ) : (
                     <Copy className="h-3 w-3" />
                   )}
                   {copiedIdx === idx ? "Copiado" : "Copiar"}
                 </button>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
+              <p className="mt-2 text-xs leading-relaxed text-zinc-300">
                 “{ex.prompt}”
               </p>
             </div>
@@ -318,18 +330,18 @@ export default function ConectarPage() {
       </section>
 
       {/* iPhone 17 Pro Install Guide + Backup */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-white">
-          <Smartphone className="h-4 w-4 text-emerald-400" />
-          Instalar no iPhone 17 Pro (grátis, sem expirar)
+      <section className="bento-card p-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <Smartphone className="h-4 w-4 text-[#d4ff33]" />
+          Instalar no iPhone 17 Pro (grátis)
         </h3>
         <ol className="mt-2 space-y-1.5 text-xs text-zinc-300">
-          <li>1. Suba este projeto no GitHub e publique grátis na Vercel.</li>
+          <li>1. Publique o repositório na Vercel (grátis).</li>
           <li>
-            2. Abra o link da Vercel no <strong>Safari</strong> do iPhone.
+            2. Abra o link no <strong>Safari</strong> do iPhone.
           </li>
           <li>
-            3. Toque em <strong>Compartilhar (quadrado com seta)</strong> →{" "}
+            3. Toque em <strong>Compartilhar</strong> →{" "}
             <strong>Adicionar à Tela de Início</strong>.
           </li>
         </ol>
@@ -337,7 +349,7 @@ export default function ConectarPage() {
         <button
           type="button"
           onClick={handleDownloadBackup}
-          className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-200 active:scale-98"
+          className="mt-3.5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-4 text-xs font-semibold text-zinc-200 active:scale-98"
         >
           <Download className="h-4 w-4" />
           Baixar Backup Completo (JSON)

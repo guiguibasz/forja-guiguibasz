@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Pause, Play, Timer, X } from "lucide-react";
+import { Pause, Play, X } from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
+import { MiniRingProgress } from "@/components/RadialGauge";
 
 function formatMMSS(totalSec: number): string {
   const m = Math.floor(totalSec / 60);
@@ -23,46 +24,44 @@ export function RestTimerBanner() {
 
   const isFinished = remainingSeconds === 0;
   const isPaused = timer.pausedRemainingSec !== null;
-  const pct =
-    timer.totalSeconds > 0
-      ? Math.min(100, Math.max(0, (remainingSeconds / timer.totalSeconds) * 100))
-      : 0;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4.3rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-3">
+    <div className="fixed inset-x-0 bottom-[calc(5.1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md px-4">
       <div
-        className={`relative overflow-hidden rounded-2xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-xl transition-colors ${
+        className={`relative overflow-hidden rounded-[24px] border px-3.5 py-2.5 shadow-[0_24px_48px_rgba(0,0,0,0.9)] backdrop-blur-2xl transition-colors ${
           isFinished
-            ? "border-emerald-500/60 bg-emerald-950/90"
-            : "border-zinc-700/80 bg-zinc-900/95"
+            ? "border-[#2ee59d]/50 bg-[#0d1612]/95"
+            : "border-white/12 bg-[#111218]/92"
         }`}
       >
         <div
-          className={`absolute bottom-0 left-0 h-1 transition-all duration-300 ${
-            isFinished ? "bg-emerald-400" : "bg-amber-400"
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 ${
+            isFinished ? "glow-emerald" : "glow-amber"
           }`}
-          style={{ width: `${isFinished ? 100 : pct}%` }}
         />
 
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                isFinished
-                  ? "bg-emerald-500/20 text-emerald-400"
-                  : "bg-amber-500/15 text-amber-400"
-              }`}
+        <div className="relative flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <MiniRingProgress
+              value={isFinished ? 1 : remainingSeconds}
+              max={Math.max(1, timer.totalSeconds)}
+              size={44}
+              strokeColor={isFinished ? "#2ee59d" : "#ff8a3d"}
             >
-              <Timer className="h-4 w-4" />
-            </div>
+              <span className="font-telemetry text-[10px] font-bold text-white">
+                {isFinished ? "OK" : `${remainingSeconds}s`}
+              </span>
+            </MiniRingProgress>
+
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="font-mono text-lg font-bold tracking-tight text-white">
-                  {isFinished ? "Bora!" : formatMMSS(remainingSeconds)}
+                <span className="font-telemetry text-xl font-semibold tracking-tight text-white">
+                  {isFinished ? "Pronto" : formatMMSS(remainingSeconds)}
                 </span>
-                <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
                   {isFinished
-                    ? "Descanso concluído"
+                    ? "Descanso finalizado"
                     : isPaused
                       ? "Pausado"
                       : "Descanso"}
@@ -74,38 +73,38 @@ export function RestTimerBanner() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => adjustRestTimer(-15)}
-              className="rounded-lg border border-zinc-700 bg-zinc-800/80 px-2 py-1.5 text-xs font-semibold text-zinc-200 active:scale-95"
+              className="flex h-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] px-2.5 text-[11px] font-semibold text-zinc-200 active:scale-95"
             >
-              -15s
+              -15
             </button>
             <button
               type="button"
               onClick={() => adjustRestTimer(15)}
-              className="rounded-lg border border-zinc-700 bg-zinc-800/80 px-2 py-1.5 text-xs font-semibold text-zinc-200 active:scale-95"
+              className="flex h-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] px-2.5 text-[11px] font-semibold text-zinc-200 active:scale-95"
             >
-              +15s
+              +15
             </button>
             <button
               type="button"
               onClick={togglePauseRestTimer}
               aria-label={isPaused ? "Retomar" : "Pausar"}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800/80 text-zinc-200 active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#050507] active:scale-95"
             >
               {isPaused ? (
-                <Play className="h-3.5 w-3.5" />
+                <Play className="h-3.5 w-3.5 fill-current" />
               ) : (
-                <Pause className="h-3.5 w-3.5" />
+                <Pause className="h-3.5 w-3.5 fill-current" />
               )}
             </button>
             <button
               type="button"
               onClick={dismissRestTimer}
               aria-label="Fechar timer"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-white active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </button>

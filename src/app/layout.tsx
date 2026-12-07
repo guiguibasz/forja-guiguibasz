@@ -1,7 +1,31 @@
 import type { Metadata, Viewport } from "next";
+import {
+  Instrument_Serif,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 import { WorkoutStoreProvider } from "@/context/WorkoutStoreContext";
 import { AppShell } from "@/components/AppShell";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  weight: ["300", "400", "500", "600", "700"],
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
   title: "Forja · Treino & Evolução",
@@ -28,7 +52,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#09090b",
+  themeColor: "#050507",
 };
 
 export default function RootLayout({
@@ -37,8 +61,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className="dark">
-      <body className="min-h-dvh bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30">
+    <html
+      lang="pt-BR"
+      className={`dark ${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-dvh bg-[#050507] text-zinc-100 antialiased selection:bg-[#d4ff33]/25">
         <WorkoutStoreProvider>
           <AppShell>{children}</AppShell>
         </WorkoutStoreProvider>
