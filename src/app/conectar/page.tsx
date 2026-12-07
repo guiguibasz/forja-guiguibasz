@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Smartphone,
   Sparkles,
+  Timer,
 } from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
 import { MiniRingProgress } from "@/components/RadialGauge";
@@ -401,6 +402,42 @@ export default function ConectarPage() {
               </p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Workout Preferences (clear explanation of auto rest timer) */}
+      <section className="bento-card p-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <Timer className="h-4 w-4 text-[#ff8a3d]" />
+          Preferências do Treino
+        </h3>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-black/45 p-3.5">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white">
+              Timer de descanso automático
+            </p>
+            <p className="mt-0.5 text-[11px] text-zinc-400">
+              Inicia a contagem regressiva sozinho assim que você marca ✓ em uma
+              série.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              updateSyncConfig({
+                autoRestTimer: state.syncConfig.autoRestTimer === false,
+              })
+            }
+            className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
+              state.syncConfig.autoRestTimer !== false
+                ? "bg-[#d4ff33] text-[#050507]"
+                : "border border-white/15 bg-white/[0.06] text-zinc-300"
+            }`}
+          >
+            {state.syncConfig.autoRestTimer !== false
+              ? "Ativado"
+              : "Desativado"}
+          </button>
         </div>
       </section>
 

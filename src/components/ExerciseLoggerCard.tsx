@@ -2,14 +2,21 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
-  MoreVertical,
+  ExternalLink,
+  HelpCircle,
+  MessageCircle,
   Plus,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
+import { findExerciseMatch } from "@/data/exercises";
 import { computeExerciseHistory, getLocalDateStr } from "@/lib/metrics";
 import { MiniRingProgress } from "@/components/RadialGauge";
 import type { PlanExercise, SetLog } from "@/types/workout";
@@ -17,7 +24,6 @@ import type { PlanExercise, SetLog } from "@/types/workout";
 interface DraftSetRow {
   weight: string;
   reps: string;
-  rpe: string;
 }
 
 function parseDefaultReps(targetReps: string): string {
@@ -30,16 +36,28 @@ export function ExerciseLoggerCard({
   dayName,
   exercise,
   targetDate,
-  onOpenGuide,
+  defaultGuideOpen = false,
 }: {
   planId: string;
   dayName: string;
   exercise: PlanExercise;
   targetDate?: string;
-  onOpenGuide: (ex: PlanExercise) => void;
+  defaultGuideOpen?: boolean;
 }) {
   const { state, logSet, removeSetLog, startRestTimer } = useWorkoutStore();
   const today = targetDate || getLocalDateStr();
+
+  const [guideOpen, setGuideOpen] = useState(defaultGuideOpen);
+  const [copiedHelp, setCopiedHelp] = useState(false);
+
+  const exerciseDef = useMemo(
+    () =>
+      findExerciseMatch(
+        exercise.exerciseId || exercise.name,
+        state.customExercises
+      ),
+    [exercise.exerciseId, exercise.name, state.customExercises]
+  );
 
   const history = useMemo(
     () =>
@@ -86,7 +104,6 @@ export function ExerciseLoggerCard({
           next[setNum] = {
             weight: String(logged.weightKg),
             reps: String(logged.reps),
-            rpe: logged.rpe ? String(logged.rpe) : "",
           };
         } else if (!next[setNum]) {
           next[setNum] = {
@@ -94,7 +111,6 @@ export function ExerciseLoggerCard({
             reps: prevSessionSet
               ? String(prevSessionSet.reps)
               : parseDefaultReps(exercise.targetReps),
-            rpe: "",
           };
         }
       }
@@ -116,7 +132,6 @@ export function ExerciseLoggerCard({
         ...(prev[setNumber] ?? {
           weight: "",
           reps: parseDefaultReps(exercise.targetReps),
-          rpe: "",
         }),
         [field]: value,
       },
@@ -133,7 +148,6 @@ export function ExerciseLoggerCard({
     const draft = drafts[setNumber] ?? {
       weight: "",
       reps: parseDefaultReps(exercise.targetReps),
-      rpe: "",
     };
 
     const weightVal = Number(draft.weight.replace(",", ".")) || 0;
@@ -145,7 +159,6 @@ export function ExerciseLoggerCard({
           10
       )
     );
-    const rpeVal = Number(draft.rpe.replace(",", "."));
 
     logSet({
       date: today,
@@ -157,7 +170,6 @@ export function ExerciseLoggerCard({
       setNumber,
       weightKg: weightVal,
       reps: repsVal,
-      rpe: rpeVal > 0 && rpeVal <= 10 ? rpeVal : undefined,
       status: "done",
     });
 
@@ -168,7 +180,6 @@ export function ExerciseLoggerCard({
           updated[s] = {
             weight: weightVal > 0 ? String(weightVal) : "",
             reps: updated[s]?.reps || String(repsVal),
-            rpe: updated[s]?.rpe || "",
           };
         }
       }
@@ -178,6 +189,21 @@ export function ExerciseLoggerCard({
     if (state.syncConfig.autoRestTimer !== false) {
       startRestTimer(exercise.name, exercise.restSeconds);
     }
+  };
+
+  const ytQuery = encodeURIComponent(
+    exerciseDef?.youtubeQuery || `${exercise.name} execucao correta`
+  );
+
+  const handleCopyInstinctHelp = async () => {
+    const msg = `Instinct, estou na academia fazendo ${exercise.name}. Me tira uma dúvida rápida sobre execução e ajuste de carga? Meu último registro foi ${
+      previousPoint
+        ? `${previousPoint.maxWeightKg}kg (${previousPoint.date})`
+        : "primeira vez fazendo"
+    }.`;
+    await navigator.clipboard?.writeText(msg);
+    setCopiedHelp(true);
+    setTimeout(() => setCopiedHelp(false), 1800);
   };
 
   return (
@@ -195,7 +221,7 @@ export function ExerciseLoggerCard({
           <MiniRingProgress
             value={completedCount}
             max={exercise.targetSets}
-            size={44}
+            size={46}
             strokeColor={isExerciseComplete ? "#d4ff33" : "#ff8a3d"}
           >
             <span className="font-telemetry text-[11px] font-semibold text-white">
@@ -222,53 +248,132 @@ export function ExerciseLoggerCard({
                 <span className="font-telemetry">{exercise.restSeconds}s</span>
               </button>
             </div>
-            <h3 className="mt-1 truncate text-base font-semibold tracking-tight text-white">
+            <h3 className="mt-1 text-lg font-semibold leading-snug tracking-tight text-white">
               {exercise.name}
             </h3>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onOpenGuide(exercise)}
-          aria-label={`Detalhes e execução de ${exercise.name}`}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-zinc-300 transition hover:bg-white/10 active:scale-95"
-        >
-          <MoreVertical className="h-4 w-4" />
-        </button>
       </div>
 
-      {/* Previous reference or notes */}
-      {(previousPoint || exercise.notes) && (
-        <div className="relative mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-          {previousPoint && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/8 bg-white/[0.04] px-2.5 py-1 text-[11px] text-zinc-300">
-              Último:{" "}
-              <strong className="font-telemetry text-white">
-                {previousPoint.maxWeightKg}kg
-              </strong>{" "}
-              × {previousPoint.sets[0]?.reps ?? "-"}
-              {previousPoint.sources.includes("instinct") && (
-                <span className="ml-0.5 inline-flex items-center gap-0.5 text-[10px] text-sky-300">
-                  <Sparkles className="h-2.5 w-2.5" />
-                  Instinct
-                </span>
-              )}
-            </span>
-          )}
-          {exercise.notes && (
-            <span className="text-[11px] text-zinc-500">{exercise.notes}</span>
-          )}
+      {/* Focus / Orientation Note */}
+      {exercise.notes && (
+        <div className="relative mt-3 rounded-2xl border border-[#ff8a3d]/25 bg-[#ff8a3d]/[0.08] px-3.5 py-2 text-xs text-zinc-200">
+          <span className="font-semibold text-[#ff8a3d]">Foco: </span>
+          {exercise.notes}
         </div>
       )}
 
-      {/* Set Rows */}
-      <div className="relative mt-3.5 space-y-2">
-        <div className="grid grid-cols-[2rem_1fr_1fr_3rem_2.8rem] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+      {/* Inline Execution Guide + Video Toggle */}
+      <div className="relative mt-2.5">
+        <button
+          type="button"
+          onClick={() => setGuideOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08]"
+        >
+          <span className="flex items-center gap-1.5">
+            <HelpCircle className="h-3.5 w-3.5 text-[#d4ff33]" />
+            Execução, erros comuns e vídeo
+          </span>
+          {guideOpen ? (
+            <ChevronUp className="h-4 w-4 text-zinc-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-zinc-400" />
+          )}
+        </button>
+
+        {guideOpen && (
+          <div className="mt-2 space-y-2.5 rounded-2xl border border-white/[0.08] bg-black/50 p-3.5 text-xs">
+            {exerciseDef ? (
+              <>
+                <div>
+                  <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#2ee59d]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Pontos-chave de execução
+                  </p>
+                  <ul className="space-y-1 text-zinc-200">
+                    {exerciseDef.cues.map((cue, idx) => (
+                      <li key={idx} className="flex gap-1.5">
+                        <span className="text-[#2ee59d]">•</span>
+                        <span>{cue}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#ff8a3d]">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Erros para evitar
+                  </p>
+                  <ul className="space-y-1 text-zinc-300">
+                    {exerciseDef.commonMistakes.map((err, idx) => (
+                      <li key={idx} className="flex gap-1.5">
+                        <span className="text-[#ff8a3d]">•</span>
+                        <span>{err}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            ) : (
+              <p className="text-zinc-400">
+                Exercício personalizado da sua ficha. Assista ao vídeo ou
+                pergunte ao Instinct abaixo.
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <a
+                href={`https://www.youtube.com/results?search_query=${ytQuery}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 text-[11px] font-semibold text-white active:scale-95"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
+                Vídeo YouTube
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyInstinctHelp}
+                className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-white px-3 text-[11px] font-semibold text-[#050507] active:scale-95"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                {copiedHelp ? "Copiado!" : "Dúvida Instinct"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Previous load clarity hint */}
+      <div className="relative mt-3 flex items-center justify-between text-[11px] text-zinc-400">
+        {previousPoint ? (
+          <span className="inline-flex items-center gap-1.5">
+            Última sessão ({previousPoint.date}):{" "}
+            <strong className="font-telemetry text-zinc-200">
+              {previousPoint.maxWeightKg}kg
+            </strong>
+            {previousPoint.sources.includes("instinct") && (
+              <span className="inline-flex items-center gap-0.5 text-sky-300">
+                <Sparkles className="h-2.5 w-2.5" />
+                Instinct
+              </span>
+            )}
+          </span>
+        ) : (
+          <span>
+            1ª vez · as cargas de hoje ficam salvas para a próxima semana
+          </span>
+        )}
+      </div>
+
+      {/* Set Rows with explicit Anterior reference column */}
+      <div className="relative mt-2.5 space-y-2">
+        <div className="grid grid-cols-[1.8rem_3.8rem_1fr_1fr_2.8rem] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
           <span>Set</span>
+          <span>Ant.</span>
           <span>Carga (kg)</span>
           <span>Reps</span>
-          <span className="text-center">RPE</span>
           <span className="text-right">Ok</span>
         </div>
 
@@ -278,16 +383,15 @@ export function ExerciseLoggerCard({
           const draft = drafts[setNum] ?? {
             weight: "",
             reps: parseDefaultReps(exercise.targetReps),
-            rpe: "",
           };
-          const prevSet = previousPoint?.sets.find(
-            (s) => s.setNumber === setNum
-          );
+          const prevSet =
+            previousPoint?.sets.find((s) => s.setNumber === setNum) ??
+            previousPoint?.sets[previousPoint.sets.length - 1];
 
           return (
             <div
               key={setNum}
-              className={`grid grid-cols-[2rem_1fr_1fr_3rem_2.8rem] items-center gap-2 rounded-2xl border px-2 py-1.5 transition ${
+              className={`grid grid-cols-[1.8rem_3.8rem_1fr_1fr_2.8rem] items-center gap-2 rounded-2xl border px-2 py-1.5 transition ${
                 isDone
                   ? "border-[#d4ff33]/35 bg-[#d4ff33]/[0.08]"
                   : "border-white/[0.07] bg-white/[0.03]"
@@ -309,15 +413,19 @@ export function ExerciseLoggerCard({
                 )}
               </div>
 
+              <span className="font-telemetry truncate text-[11px] text-zinc-500">
+                {prevSet ? `${prevSet.weightKg}×${prevSet.reps}` : "—"}
+              </span>
+
               <input
                 type="text"
                 inputMode="decimal"
-                placeholder={prevSet ? String(prevSet.weightKg) : "0"}
+                placeholder={prevSet ? String(prevSet.weightKg) : "kg"}
                 value={draft.weight}
                 disabled={isDone}
                 onChange={(e) => updateDraft(setNum, "weight", e.target.value)}
                 aria-label={`Carga da série ${setNum}`}
-                className="font-telemetry min-h-[40px] w-full rounded-xl border border-white/[0.08] bg-black/40 px-2 text-center text-sm font-medium text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:border-transparent disabled:bg-transparent disabled:text-white"
+                className="font-telemetry min-h-[42px] w-full rounded-xl border border-white/[0.08] bg-black/40 px-2 text-center text-sm font-medium text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:border-transparent disabled:bg-transparent disabled:text-white"
               />
 
               <input
@@ -332,18 +440,7 @@ export function ExerciseLoggerCard({
                 disabled={isDone}
                 onChange={(e) => updateDraft(setNum, "reps", e.target.value)}
                 aria-label={`Repetições da série ${setNum}`}
-                className="font-telemetry min-h-[40px] w-full rounded-xl border border-white/[0.08] bg-black/40 px-2 text-center text-sm font-medium text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:border-transparent disabled:bg-transparent disabled:text-white"
-              />
-
-              <input
-                type="text"
-                inputMode="decimal"
-                placeholder="—"
-                value={draft.rpe}
-                disabled={isDone}
-                onChange={(e) => updateDraft(setNum, "rpe", e.target.value)}
-                aria-label={`RPE da série ${setNum}`}
-                className="font-telemetry min-h-[40px] w-full rounded-xl border border-white/[0.08] bg-black/40 px-1 text-center text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:border-transparent disabled:bg-transparent disabled:text-zinc-300"
+                className="font-telemetry min-h-[42px] w-full rounded-xl border border-white/[0.08] bg-black/40 px-2 text-center text-sm font-medium text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none disabled:border-transparent disabled:bg-transparent disabled:text-white"
               />
 
               <button
@@ -354,7 +451,7 @@ export function ExerciseLoggerCard({
                     ? `Desfazer série ${setNum}`
                     : `Concluir série ${setNum}`
                 }
-                className={`flex min-h-[40px] w-full items-center justify-center rounded-xl transition active:scale-90 ${
+                className={`flex min-h-[42px] w-full items-center justify-center rounded-xl transition active:scale-90 ${
                   isDone
                     ? "bg-[#d4ff33] text-[#050507] shadow-[0_0_20px_rgba(212,255,51,0.35)]"
                     : "border border-white/12 bg-white/[0.07] text-zinc-300 hover:bg-white/15"
