@@ -5,15 +5,15 @@
  * 1. Crie uma nova planilha em https://sheets.new
  * 2. Vá em Extensões -> Apps Script
  * 3. Apague o código inicial, cole TODO este arquivo e salve (Cmd+S)
- * 4. Defina abaixo um SYNC_TOKEN secreto seu (ex: "treino-gui-2026")
+ * 4. (Opcional) Se quiser senha extra, preencha SYNC_TOKEN abaixo; se deixar "" funciona direto pela URL secreta
  * 5. Selecione a função "setupSheet" no menu superior e clique em "Executar" (cria as 4 abas e cabeçalhos!)
  * 6. Clique em "Implantar" -> "Nova implantação" -> Tipo: "App da Web"
  *    - Executar como: "Eu"
  *    - Quem pode acessar: "Qualquer pessoa"
- * 7. Copie a URL gerada (/exec) e cole no app Forja na aba "Conectar".
+ * 7. Copie a URL gerada (/exec) e cole no app Forja na aba "Instinct".
  */
 
-var SYNC_TOKEN = "troque-por-um-token-secreto";
+var SYNC_TOKEN = "";
 
 var TABS = {
   PLANS: "Planos_Treino",

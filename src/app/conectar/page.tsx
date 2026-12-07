@@ -58,7 +58,10 @@ export default function ConectarPage() {
   const [showToken, setShowToken] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const [savedFlag, setSavedFlag] = useState(false);
+  const [inlineResult, setInlineResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -74,7 +77,10 @@ export default function ConectarPage() {
 
   const handleCopyAppsScript = async () => {
     try {
-      const resp = await fetch("/api/apps-script");
+      const tokenQuery = appsScriptToken.trim()
+        ? `?token=${encodeURIComponent(appsScriptToken.trim())}`
+        : "";
+      const resp = await fetch(`/api/apps-script${tokenQuery}`);
       if (!resp.ok) throw new Error("Falha ao carregar template.");
       const code = await resp.text();
       await navigator.clipboard?.writeText(code);
@@ -89,6 +95,7 @@ export default function ConectarPage() {
 
   const handleSaveAndSync = async (e: React.FormEvent) => {
     e.preventDefault();
+    setInlineResult(null);
     const nextPatch = {
       mode: (appsScriptUrl.trim() ? "apps_script" : "local") as
         | "apps_script"
@@ -98,10 +105,14 @@ export default function ConectarPage() {
       githubRepoUrl: githubRepoUrl.trim(),
     };
     updateSyncConfig(nextPatch);
-    setSavedFlag(true);
-    setTimeout(() => setSavedFlag(false), 2000);
     if (nextPatch.appsScriptUrl || envAvailability.serviceAccountConfigured) {
-      await syncNow({ overrideConfig: nextPatch });
+      const res = await syncNow({ overrideConfig: nextPatch });
+      setInlineResult(res);
+    } else {
+      setInlineResult({
+        ok: true,
+        message: "Configuração local salva no aparelho.",
+      });
     }
   };
 
@@ -210,14 +221,14 @@ export default function ConectarPage() {
             e abra <strong>Extensões → Apps Script</strong>.
           </li>
           <li>
-            2. Cole o código da ponte, troque{" "}
-            <code className="rounded bg-white/10 px-1.5 py-0.5">SYNC_TOKEN</code>{" "}
-            e rode <strong>setupSheet</strong> uma vez.
+            2. Cole o código abaixo (não precisa editar nada!), salve e rode{" "}
+            <strong>setupSheet</strong> uma vez.
           </li>
           <li>
             3. Clique em <strong>Implantar → App da Web</strong> (Executar como:{" "}
             <em>Eu</em> / Acesso: <em>Qualquer pessoa</em>) e cole a URL{" "}
-            <code className="rounded bg-white/10 px-1.5 py-0.5">/exec</code>.
+            <code className="rounded bg-white/10 px-1.5 py-0.5">/exec</code>{" "}
+            abaixo.
           </li>
         </ol>
 
@@ -233,7 +244,9 @@ export default function ConectarPage() {
           )}
           {copiedCode
             ? "Código Code.gs copiado!"
-            : "Copiar Google Apps Script (Code.gs)"}
+            : appsScriptToken.trim()
+              ? "Copiar Code.gs (já com seu token)"
+              : "Copiar Code.gs (sem precisar de token)"}
         </button>
 
         <form onSubmit={handleSaveAndSync} className="mt-4 space-y-3">
@@ -252,7 +265,7 @@ export default function ConectarPage() {
 
           <div>
             <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
-              Token Secreto (SYNC_TOKEN)
+              Token (opcional — deixe vazio se não colocou senha)
             </label>
             <div className="relative">
               <input
@@ -262,7 +275,7 @@ export default function ConectarPage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                placeholder="Seu token configurado no Code.gs"
+                placeholder="Deixe vazio ou digite o mesmo SYNC_TOKEN"
                 className="min-h-[42px] w-full rounded-2xl border border-white/10 bg-black/45 pl-3.5 pr-11 text-xs text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
               />
               <button
@@ -293,17 +306,45 @@ export default function ConectarPage() {
             />
           </div>
 
+          {inlineResult && (
+            <div
+              className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
+                inlineResult.ok
+                  ? "border-[#2ee59d]/35 bg-[#2ee59d]/10 text-[#a7f3d0]"
+                  : "border-red-500/35 bg-red-500/10 text-red-200"
+              }`}
+            >
+              <p className="font-semibold">{inlineResult.message}</p>
+              {!inlineResult.ok &&
+                inlineResult.message.toLowerCase().includes("token") && (
+                  <p className="mt-1 text-[11px] text-red-200/80">
+                    Para resolver de vez: no Apps Script deixe{" "}
+                    <code className="rounded bg-black/40 px-1">
+                      var SYNC_TOKEN = &quot;&quot;;
+                    </code>{" "}
+                    salve, vá em{" "}
+                    <strong>
+                      Implantar → Gerenciar implantações → Editar → Versão: Nova
+                      versão → Implantar
+                    </strong>{" "}
+                    e deixe o campo Token vazio aqui.
+                  </p>
+                )}
+            </div>
+          )}
+
           <button
             type="submit"
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#d4ff33] px-4 text-sm font-bold text-[#050507] active:scale-98"
+            disabled={isSyncing}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#d4ff33] px-4 text-sm font-bold text-[#050507] disabled:opacity-50 active:scale-98"
           >
-            {savedFlag ? (
+            {isSyncing ? (
               <>
-                <Check className="h-4 w-4" />
-                Salvo!
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                Testando conexão...
               </>
             ) : (
-              "Salvar e Conectar"
+              "Salvar e Testar Conexão"
             )}
           </button>
         </form>

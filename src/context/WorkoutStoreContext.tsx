@@ -76,7 +76,7 @@ interface WorkoutStoreContextValue {
   syncNow: (opts?: {
     silent?: boolean;
     overrideConfig?: Partial<SyncConfig>;
-  }) => Promise<void>;
+  }) => Promise<{ ok: boolean; message: string }>;
   startRestTimer: (exerciseName: string, seconds: number) => void;
   adjustRestTimer: (deltaSeconds: number) => void;
   togglePauseRestTimer: () => void;
@@ -222,7 +222,7 @@ export function WorkoutStoreProvider({
     async (opts?: {
       silent?: boolean;
       overrideConfig?: Partial<SyncConfig>;
-    }) => {
+    }): Promise<{ ok: boolean; message: string }> => {
       const base = stateRef.current;
       const current = opts?.overrideConfig
         ? {
@@ -234,20 +234,15 @@ export function WorkoutStoreProvider({
           }
         : base;
       if (!isRemoteSyncConfigured(current, envAvailability)) {
-        if (!opts?.silent) {
-          setSyncError(
-            "Configure sua planilha na aba Conectar para sincronizar."
-          );
-        }
-        return;
+        const msg = "Configure sua planilha na aba Instinct para sincronizar.";
+        if (!opts?.silent) setSyncError(msg);
+        return { ok: false, message: msg };
       }
       if (typeof navigator !== "undefined" && !navigator.onLine) {
-        if (!opts?.silent) {
-          setSyncError(
-            "Você está offline. Os treinos continuam salvos no aparelho e serão enviados quando voltar o sinal."
-          );
-        }
-        return;
+        const msg =
+          "Você está offline. Os treinos continuam salvos no aparelho e serão enviados quando voltar o sinal.";
+        if (!opts?.silent) setSyncError(msg);
+        return { ok: false, message: msg };
       }
 
       setIsSyncing(true);
@@ -255,17 +250,14 @@ export function WorkoutStoreProvider({
       try {
         const result = await runBidirectionalSync(current);
         setState(result.nextState);
-        if (!opts?.silent) {
-          setSyncMessage(
-            `Sincronizado! ${result.pulledLogsCount} séries na base.`
-          );
-        }
+        const msg = `Conectado e sincronizado! ${result.pulledLogsCount} séries na base.`;
+        if (!opts?.silent) setSyncMessage(msg);
+        return { ok: true, message: msg };
       } catch (err) {
-        if (!opts?.silent) {
-          setSyncError(
-            err instanceof Error ? err.message : "Falha na sincronização."
-          );
-        }
+        const msg =
+          err instanceof Error ? err.message : "Falha na sincronização.";
+        if (!opts?.silent) setSyncError(msg);
+        return { ok: false, message: msg };
       } finally {
         setIsSyncing(false);
       }
