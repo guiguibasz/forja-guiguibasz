@@ -54,6 +54,10 @@ export interface WorkoutPlan {
   source: PlanSource;
   isActive: boolean;
   updatedAt: string;
+  /** ISO date/timestamp when the current training block began */
+  startedAt?: string;
+  /** Planned block duration in weeks (e.g. 6 or 8) */
+  durationWeeks?: number;
   days: WorkoutDay[];
 }
 

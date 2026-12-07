@@ -207,7 +207,11 @@ export function mergePlans(
   for (const remote of remotePlans) {
     const local = byId.get(remote.id);
     if (!local || remote.updatedAt >= local.updatedAt) {
-      byId.set(remote.id, remote);
+      byId.set(remote.id, {
+        ...remote,
+        startedAt: local?.startedAt ?? remote.startedAt ?? remote.updatedAt,
+        durationWeeks: local?.durationWeeks ?? remote.durationWeeks,
+      });
     }
   }
 

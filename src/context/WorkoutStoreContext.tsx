@@ -22,7 +22,11 @@ import {
   type EnvSyncAvailability,
 } from "@/lib/sync-client";
 import { getLocalDateStr } from "@/lib/metrics";
-import { getScheduledDayForDate, WEEKDAYS_ORDERED } from "@/lib/schedule";
+import {
+  computePlanCycleStatus,
+  getScheduledDayForDate,
+  WEEKDAYS_ORDERED,
+} from "@/lib/schedule";
 import type {
   AppDatabaseState,
   BodyMetric,
@@ -59,6 +63,11 @@ interface WorkoutStoreContextValue {
   updatePlanWeekSchedule: (
     planId: string,
     schedule: Record<WeekdayKey, string | "rest">
+  ) => void;
+  extendPlanDuration: (planId: string, addWeeks?: number) => void;
+  updatePlanCycle: (
+    planId: string,
+    patch: { durationWeeks?: number; startedAt?: string }
   ) => void;
   deletePlan: (planId: string) => void;
   logSet: (
@@ -310,6 +319,7 @@ export function WorkoutStoreProvider({
         ...p,
         isActive: p.id === planId,
         updatedAt: p.id === planId ? now : p.updatedAt,
+        startedAt: p.id === planId ? p.startedAt ?? now : p.startedAt,
       }));
       const target = updatedPlans.find((p) => p.id === planId);
       return {
@@ -333,6 +343,7 @@ export function WorkoutStoreProvider({
       ...plan,
       isActive: activate ? true : plan.isActive,
       updatedAt: now,
+      startedAt: plan.startedAt ?? now,
     };
 
     setState((prev) => {
@@ -400,6 +411,44 @@ export function WorkoutStoreProvider({
     },
     []
   );
+
+  const updatePlanCycle = useCallback(
+    (planId: string, patch: { durationWeeks?: number; startedAt?: string }) => {
+      const now = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        plans: prev.plans.map((p) =>
+          p.id === planId
+            ? {
+                ...p,
+                durationWeeks: patch.durationWeeks ?? p.durationWeeks,
+                startedAt: patch.startedAt ?? p.startedAt,
+                updatedAt: now,
+              }
+            : p
+        ),
+      }));
+    },
+    []
+  );
+
+  const extendPlanDuration = useCallback((planId: string, addWeeks = 2) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      plans: prev.plans.map((p) => {
+        if (p.id !== planId) return p;
+        const current = computePlanCycleStatus(p);
+        const baseWeeks = Math.max(current.durationWeeks, current.actualWeek - 1);
+        return {
+          ...p,
+          durationWeeks: baseWeeks + addWeeks,
+          startedAt: p.startedAt ?? p.updatedAt,
+          updatedAt: now,
+        };
+      }),
+    }));
+  }, []);
 
   const deletePlan = useCallback((planId: string) => {
     setState((prev) => {
@@ -586,6 +635,8 @@ export function WorkoutStoreProvider({
     setActivePlan,
     upsertPlan,
     updatePlanWeekSchedule,
+    extendPlanDuration,
+    updatePlanCycle,
     deletePlan,
     logSet,
     removeSetLog,

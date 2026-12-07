@@ -246,3 +246,90 @@ export function parseWeekdaysList(raw: unknown): WeekdayKey[] {
   }
   return matches;
 }
+
+export interface PlanCycleStatus {
+  durationWeeks: number;
+  startDateStr: string;
+  elapsedDays: number;
+  totalDays: number;
+  remainingDays: number;
+  currentWeek: number;
+  actualWeek: number;
+  progressPct: number;
+  status: "ok" | "expiring" | "expired";
+}
+
+/**
+ * Extracts planned block length in weeks from text such as "Bloco de 6-8 semanas"
+ * or "Mesociclo de 8 semanas". Returns the starting checkpoint for range formats.
+ */
+export function inferDurationWeeksFromText(text?: string): number | undefined {
+  if (!text) return undefined;
+  const match = text.match(/(\d{1,2})\s*(?:[-–a]\s*\d{1,2}\s*)?(?:semanas?|sem\b|weeks?)/i);
+  if (!match) return undefined;
+  const weeks = Number(match[1]);
+  if (!Number.isFinite(weeks) || weeks < 1 || weeks > 52) return undefined;
+  return weeks;
+}
+
+/**
+ * Computes how far along a training block is and whether it is nearing renewal.
+ */
+export function computePlanCycleStatus(
+  plan: WorkoutPlan,
+  referenceDate: Date = new Date()
+): PlanCycleStatus {
+  const durationWeeks = Math.max(
+    1,
+    plan.durationWeeks ?? inferDurationWeeksFromText(plan.description) ?? 6
+  );
+
+  const rawStart = plan.startedAt || plan.updatedAt;
+  let startDate: Date;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawStart)) {
+    startDate = parseLocalDate(rawStart);
+  } else {
+    const parsed = new Date(rawStart);
+    startDate = Number.isNaN(parsed.getTime())
+      ? new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate())
+      : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+
+  const refMidnight = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+
+  const elapsedDays = Math.max(
+    0,
+    Math.round((refMidnight.getTime() - startDate.getTime()) / 86400000)
+  );
+  const totalDays = durationWeeks * 7;
+  const remainingDays = totalDays - elapsedDays;
+  const actualWeek = Math.floor(elapsedDays / 7) + 1;
+  const currentWeek = Math.min(durationWeeks, actualWeek);
+  const progressPct = Math.min(
+    100,
+    Math.max(0, Math.round((elapsedDays / totalDays) * 100))
+  );
+
+  const status: PlanCycleStatus["status"] =
+    remainingDays < 0
+      ? "expired"
+      : remainingDays <= 7
+        ? "expiring"
+        : "ok";
+
+  return {
+    durationWeeks,
+    startDateStr: getLocalDateStr(startDate),
+    elapsedDays,
+    totalDays,
+    remainingDays,
+    currentWeek,
+    actualWeek,
+    progressPct,
+    status,
+  };
+}

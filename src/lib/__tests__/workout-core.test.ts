@@ -16,8 +16,10 @@ import {
 } from "@/lib/sheets-normalizer";
 import { mergeSetLogs } from "@/lib/storage";
 import {
+  computePlanCycleStatus,
   getScheduledDayForDate,
   getWeekCalendarSlots,
+  inferDurationWeeksFromText,
   parseWeekdaysList,
 } from "@/lib/schedule";
 import { buildCoachContextReport } from "@/lib/coach-export";
@@ -223,6 +225,27 @@ describe("calendar and weekday scheduling", () => {
     const rows = planToSheetRows(ppl);
     const restored = sheetRowsToPlans(rows);
     expect(restored[0].days[0].weekdays).toEqual(["seg", "qui"]);
+  });
+
+  it("infers block duration from description and detects expiring/expired plans", () => {
+    expect(inferDurationWeeksFromText("Bloco de 6-8 semanas focado em força")).toBe(6);
+
+    const plan = {
+      ...STARTER_PLANS[0],
+      description: "Bloco de 6 semanas",
+      startedAt: "2026-10-26T12:00:00.000Z",
+    };
+
+    // 38 days later (remaining = 4 days -> expiring)
+    const expiring = computePlanCycleStatus(plan, new Date(2026, 11, 3));
+    expect(expiring.durationWeeks).toBe(6);
+    expect(expiring.remainingDays).toBe(4);
+    expect(expiring.status).toBe("expiring");
+
+    // 45 days later (remaining = -3 days -> expired)
+    const expired = computePlanCycleStatus(plan, new Date(2026, 11, 10));
+    expect(expired.remainingDays).toBe(-3);
+    expect(expired.status).toBe("expired");
   });
 });
 

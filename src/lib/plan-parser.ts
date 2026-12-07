@@ -3,7 +3,10 @@ import {
   inferMuscleGroup,
   slugifyId,
 } from "@/data/exercises";
-import { parseWeekdaysList } from "@/lib/schedule";
+import {
+  inferDurationWeeksFromText,
+  parseWeekdaysList,
+} from "@/lib/schedule";
 import type {
   ExerciseDefinition,
   MuscleGroup,
@@ -207,15 +210,23 @@ function parseJsonPlan(
     };
   });
 
+  const description =
+    typeof obj.description === "string" ? obj.description : undefined;
+  const durationWeeks =
+    Number(obj.durationWeeks) > 0
+      ? Math.round(Number(obj.durationWeeks))
+      : inferDurationWeeksFromText(description);
+
   return {
     plan: {
       id: planId,
       name: planName,
-      description:
-        typeof obj.description === "string" ? obj.description : undefined,
+      description,
       source: "imported",
       isActive: true,
       updatedAt: now,
+      startedAt: now,
+      durationWeeks,
       days,
     },
     formatDetected: "json",

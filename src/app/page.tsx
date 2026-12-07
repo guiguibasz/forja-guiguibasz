@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   Check,
@@ -12,13 +14,16 @@ import {
   Coffee,
   Dumbbell,
   Flame,
+  Plus,
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { useWorkoutStore } from "@/context/WorkoutStoreContext";
+import { buildCoachContextReport } from "@/lib/coach-export";
 import { computeSummaryStats, getLocalDateStr } from "@/lib/metrics";
 import {
+  computePlanCycleStatus,
   estimateWorkoutMinutes,
   formatReadableDatePt,
   getScheduledDayForDate,
@@ -30,12 +35,34 @@ import { MiniRingProgress, TickArcGauge } from "@/components/RadialGauge";
 import { WeekScheduleModal } from "@/components/WeekScheduleModal";
 
 export default function DashboardPage() {
-  const { state, hydrated, activePlan, remoteConfigured, syncNow } =
-    useWorkoutStore();
+  const router = useRouter();
+  const {
+    state,
+    hydrated,
+    activePlan,
+    remoteConfigured,
+    syncNow,
+    extendPlanDuration,
+  } = useWorkoutStore();
 
   const todayStr = getLocalDateStr();
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+
+  const cycle = useMemo(
+    () => computePlanCycleStatus(activePlan),
+    [activePlan]
+  );
+
+  const handlePrepareNextBlock = async () => {
+    try {
+      const report = buildCoachContextReport(state);
+      await navigator.clipboard?.writeText(report);
+    } catch {
+      // Ignore clipboard failures on restricted contexts
+    }
+    router.push("/fichas");
+  };
 
   const weekSlots = useMemo(
     () => getWeekCalendarSlots(selectedDate, todayStr),
@@ -228,6 +255,71 @@ export default function DashboardPage() {
           })}
         </div>
       </section>
+
+      {/* Block Cycle Progress / Expiration Alert */}
+      {cycle.status === "ok" ? (
+        <Link
+          href="/fichas"
+          className="bento-card-soft flex items-center justify-between gap-3 px-4 py-2.5 text-xs transition hover:bg-white/[0.06]"
+        >
+          <div className="flex items-center gap-2 text-zinc-300">
+            <span className="h-2 w-2 rounded-full bg-[#d4ff33]" />
+            <span>
+              Bloco{" "}
+              <strong className="font-telemetry text-white">
+                Semana {cycle.currentWeek} de {cycle.durationWeeks}
+              </strong>
+            </span>
+          </div>
+          <span className="font-telemetry text-[11px] text-zinc-400">
+            {cycle.remainingDays}d restantes
+          </span>
+        </Link>
+      ) : (
+        <section className="bento-card border-[#ff8a3d]/40 p-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 glow-amber opacity-70"
+          />
+          <div className="relative flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ff8a3d]/20 text-[#ff8a3d]">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#ff8a3d]">
+                {cycle.status === "expired"
+                  ? `Ficha vencida há ${Math.abs(cycle.remainingDays)} dia(s)`
+                  : cycle.remainingDays === 0
+                    ? "Último dia do bloco atual"
+                    : `Reta final · faltam ${cycle.remainingDays} dia(s)`}
+              </p>
+              <p className="mt-0.5 text-xs text-zinc-300">
+                Semana {cycle.actualWeek} do bloco de {cycle.durationWeeks}{" "}
+                semanas. Hora de revisar cargas ou montar a próxima fase.
+              </p>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => extendPlanDuration(activePlan.id, 2)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-white active:scale-95"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Estender +2 sem
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrepareNextBlock}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#d4ff33] px-3.5 text-xs font-bold text-[#050507] active:scale-95"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Montar Próxima Ficha
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Hero "Treino do Dia" Card with CTA to enter focused workout view */}
       {scheduledDay ? (
