@@ -73,7 +73,10 @@ interface WorkoutStoreContextValue {
   ) => void;
   updateSyncConfig: (patch: Partial<SyncConfig>) => void;
   addCustomExercise: (ex: ExerciseDefinition) => void;
-  syncNow: (opts?: { silent?: boolean }) => Promise<void>;
+  syncNow: (opts?: {
+    silent?: boolean;
+    overrideConfig?: Partial<SyncConfig>;
+  }) => Promise<void>;
   startRestTimer: (exerciseName: string, seconds: number) => void;
   adjustRestTimer: (deltaSeconds: number) => void;
   togglePauseRestTimer: () => void;
@@ -216,8 +219,20 @@ export function WorkoutStoreProvider({
   );
 
   const syncNow = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      const current = stateRef.current;
+    async (opts?: {
+      silent?: boolean;
+      overrideConfig?: Partial<SyncConfig>;
+    }) => {
+      const base = stateRef.current;
+      const current = opts?.overrideConfig
+        ? {
+            ...base,
+            syncConfig: {
+              ...base.syncConfig,
+              ...opts.overrideConfig,
+            },
+          }
+        : base;
       if (!isRemoteSyncConfigured(current, envAvailability)) {
         if (!opts?.silent) {
           setSyncError(

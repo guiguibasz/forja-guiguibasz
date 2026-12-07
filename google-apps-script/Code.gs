@@ -115,8 +115,9 @@ function doPost(e) {
 
 function handleRequest(body) {
   try {
-    if (SYNC_TOKEN && SYNC_TOKEN !== "troque-por-um-token-secreto") {
-      if (String(body.token || "") !== SYNC_TOKEN) {
+    var expectedToken = String(SYNC_TOKEN || "").trim();
+    if (expectedToken && expectedToken !== "troque-por-um-token-secreto") {
+      if (String(body.token || "").trim() !== expectedToken) {
         return jsonResponse({ error: "Token inválido." });
       }
     }

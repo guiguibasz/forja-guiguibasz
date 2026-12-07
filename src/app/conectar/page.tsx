@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Check,
   Cloud,
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   MessageCircle,
   RefreshCw,
   Smartphone,
@@ -36,6 +38,7 @@ const INSTINCT_WHATSAPP_EXAMPLES = [
 export default function ConectarPage() {
   const {
     state,
+    hydrated,
     updateSyncConfig,
     syncNow,
     isSyncing,
@@ -52,9 +55,22 @@ export default function ConectarPage() {
   const [githubRepoUrl, setGithubRepoUrl] = useState(
     state.syncConfig.githubRepoUrl ?? ""
   );
+  const [showToken, setShowToken] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [savedFlag, setSavedFlag] = useState(false);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    setAppsScriptUrl(state.syncConfig.appsScriptUrl ?? "");
+    setAppsScriptToken(state.syncConfig.appsScriptToken ?? "");
+    setGithubRepoUrl(state.syncConfig.githubRepoUrl ?? "");
+  }, [
+    hydrated,
+    state.syncConfig.appsScriptUrl,
+    state.syncConfig.appsScriptToken,
+    state.syncConfig.githubRepoUrl,
+  ]);
 
   const handleCopyAppsScript = async () => {
     try {
@@ -73,18 +89,19 @@ export default function ConectarPage() {
 
   const handleSaveAndSync = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSyncConfig({
-      mode: appsScriptUrl.trim() ? "apps_script" : "local",
+    const nextPatch = {
+      mode: (appsScriptUrl.trim() ? "apps_script" : "local") as
+        | "apps_script"
+        | "local",
       appsScriptUrl: appsScriptUrl.trim(),
       appsScriptToken: appsScriptToken.trim(),
       githubRepoUrl: githubRepoUrl.trim(),
-    });
+    };
+    updateSyncConfig(nextPatch);
     setSavedFlag(true);
     setTimeout(() => setSavedFlag(false), 2000);
-    if (appsScriptUrl.trim() || envAvailability.serviceAccountConfigured) {
-      setTimeout(() => {
-        syncNow();
-      }, 150);
+    if (nextPatch.appsScriptUrl || envAvailability.serviceAccountConfigured) {
+      await syncNow({ overrideConfig: nextPatch });
     }
   };
 
@@ -237,13 +254,30 @@ export default function ConectarPage() {
             <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
               Token Secreto (SYNC_TOKEN)
             </label>
-            <input
-              type="password"
-              value={appsScriptToken}
-              onChange={(e) => setAppsScriptToken(e.target.value)}
-              placeholder="Seu token configurado no Code.gs"
-              className="min-h-[42px] w-full rounded-2xl border border-white/10 bg-black/45 px-3.5 text-xs text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showToken ? "text" : "password"}
+                value={appsScriptToken}
+                onChange={(e) => setAppsScriptToken(e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="Seu token configurado no Code.gs"
+                className="min-h-[42px] w-full rounded-2xl border border-white/10 bg-black/45 pl-3.5 pr-11 text-xs text-white placeholder:text-zinc-600 focus:border-white/30 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowToken((v) => !v)}
+                aria-label={showToken ? "Ocultar token" : "Mostrar token"}
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-400 hover:text-white"
+              >
+                {showToken ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           <div>
