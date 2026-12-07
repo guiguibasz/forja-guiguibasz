@@ -262,14 +262,17 @@ export async function pushWithServiceAccount(
   // Replace plan rows cleanly for any updated plan_ids
   if (payload.plans.length > 0) {
     const planIds = new Set(payload.plans.map((p) => String(p.plan_id)));
+    const hasIncomingActive = payload.plans.some(
+      (p) => String(p.is_active).toUpperCase() === "TRUE"
+    );
     const current = (await sheetsFetch(
       creds,
       token,
       `/values/${encodeURIComponent(SHEET_TABS.PLANS)}!A:P`
     )) as { values?: unknown[][] };
-    const existingObjs = valuesToObjects(current.values).filter(
-      (r) => !planIds.has(String(r.plan_id ?? ""))
-    );
+    const existingObjs = valuesToObjects(current.values)
+      .filter((r) => !planIds.has(String(r.plan_id ?? "")))
+      .map((r) => (hasIncomingActive ? { ...r, is_active: "FALSE" } : r));
 
     const headers = SHEET_HEADERS[SHEET_TABS.PLANS];
     const combined = [

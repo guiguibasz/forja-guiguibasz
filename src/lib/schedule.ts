@@ -145,10 +145,20 @@ export function getScheduledDayForDate(
     );
   }
 
-  // Fallback rotation when imported plans haven't mapped weekdays yet (Mon..Sat)
-  if (key === "dom") return null;
-  const idx = WEEKDAYS_ORDERED.findIndex((w) => w.key === key);
-  return plan.days[idx % plan.days.length] ?? plan.days[0];
+  // Fallback spacing when an imported plan has no explicit weekdays assigned yet.
+  const count = plan.days.length;
+  const defaultSlotsByCount: Record<number, WeekdayKey[]> = {
+    1: ["seg"],
+    2: ["seg", "qui"],
+    3: ["seg", "qua", "sex"],
+    4: ["seg", "ter", "qui", "sex"],
+    5: ["seg", "ter", "qua", "qui", "sex"],
+  };
+  const fallbackSlots =
+    defaultSlotsByCount[count] ?? ["seg", "ter", "qua", "qui", "sex", "sab"];
+  const slotIdx = fallbackSlots.indexOf(key);
+  if (slotIdx === -1) return null;
+  return plan.days[slotIdx % count] ?? null;
 }
 
 /**

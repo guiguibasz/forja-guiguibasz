@@ -87,6 +87,8 @@ function setupSheet() {
     var expected = HEADERS[tabName];
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(expected);
+    } else if (sheet.getLastColumn() < expected.length) {
+      sheet.getRange(1, 1, 1, expected.length).setValues([expected]);
     }
     var headerRange = sheet.getRange(1, 1, 1, expected.length);
     headerRange
@@ -214,13 +216,24 @@ function upsertRows(sheet, headers, idField, items) {
 
 function replacePlanRows(sheet, headers, incomingPlanRows) {
   var targetPlanIds = {};
+  var hasIncomingActive = false;
   incomingPlanRows.forEach(function (r) {
     targetPlanIds[String(r.plan_id)] = true;
+    if (String(r.is_active).toUpperCase() === "TRUE") {
+      hasIncomingActive = true;
+    }
   });
 
-  var existing = readObjects(sheet).filter(function (r) {
-    return !targetPlanIds[String(r.plan_id)];
-  });
+  var existing = readObjects(sheet)
+    .filter(function (r) {
+      return !targetPlanIds[String(r.plan_id)];
+    })
+    .map(function (r) {
+      if (hasIncomingActive) {
+        r.is_active = "FALSE";
+      }
+      return r;
+    });
 
   var allRows = [headers];
   existing.concat(incomingPlanRows).forEach(function (obj) {

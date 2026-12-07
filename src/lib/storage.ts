@@ -216,15 +216,18 @@ export function mergePlans(
   }
 
   const merged = Array.from(byId.values());
-  // Ensure exactly one plan is marked active if any plan is marked active remotely.
-  const remoteActive = remotePlans.find((p) => p.isActive);
-  if (remoteActive) {
+  const activeCandidates = merged.filter((p) => p.isActive);
+  if (activeCandidates.length > 0) {
+    const winner = [...activeCandidates].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt)
+    )[0];
     return merged.map((p) => ({
       ...p,
-      isActive: p.id === remoteActive.id,
+      isActive: p.id === winner.id,
     }));
   }
-  return merged;
+
+  return merged.map((p, idx) => ({ ...p, isActive: idx === 0 }));
 }
 
 export function mergeBodyMetrics(

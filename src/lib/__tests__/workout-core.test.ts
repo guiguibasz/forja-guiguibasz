@@ -14,7 +14,7 @@ import {
   parseFlexibleNumber,
   sheetRowsToSetLogs,
 } from "@/lib/sheets-normalizer";
-import { mergeSetLogs } from "@/lib/storage";
+import { mergePlans, mergeSetLogs } from "@/lib/storage";
 import {
   computePlanCycleStatus,
   getScheduledDayForDate,
@@ -276,5 +276,42 @@ describe("coach-export", () => {
     expect(report).toContain("82.5kg×8 (RPE 8.5)");
     expect(report).toContain("Ombro esquerdo incomodou na última rep");
     expect(report).toContain("Séries registradas via Instinct (WhatsApp):** 1");
+  });
+});
+
+describe("imported 4-day plan + mergePlans sync", () => {
+  it("schedules only Mon/Tue/Thu/Sat and leaves Wed/Fri/Sun as rest even after syncing with older active starter plan", () => {
+    const userJson = JSON.stringify({
+      name: "Força Upper & Recomposição · Bloco 1",
+      description: "Bloco de 6-8 semanas",
+      days: [
+        { name: "Treino A · Push Força", weekdays: ["seg"], exercises: [{ name: "Supino Reto Barra", muscleGroup: "Peito", targetSets: 4, targetReps: "5-7", restSeconds: 120 }] },
+        { name: "Treino B · Pull", weekdays: ["ter"], exercises: [{ name: "Puxada Frontal Pronada", muscleGroup: "Costas", targetSets: 4, targetReps: "8-10", restSeconds: 90 }] },
+        { name: "Treino C · Lower Máquinas", weekdays: ["qui"], exercises: [{ name: "Leg Press 45°", muscleGroup: "Quadríceps", targetSets: 4, targetReps: "8-10", restSeconds: 120 }] },
+        { name: "Treino D · Upper Força", weekdays: ["sab"], exercises: [{ name: "Supino Inclinado Halter", muscleGroup: "Peito", targetSets: 4, targetReps: "6-8", restSeconds: 120 }] },
+      ],
+    });
+
+    const parsed = parseWorkoutPlanInput(userJson);
+    const localPlans = [
+      parsed.plan,
+      { ...STARTER_PLANS[0], isActive: false, updatedAt: parsed.plan.updatedAt },
+    ];
+    // Simulate remote sheet still having older starter-ppl marked isActive: true
+    const remotePlans = [
+      { ...STARTER_PLANS[0], isActive: true, updatedAt: "2026-12-07T17:32:00.000Z" },
+      { ...parsed.plan, isActive: true },
+    ];
+
+    const merged = mergePlans(localPlans, remotePlans);
+    const active = merged.find((p) => p.isActive);
+    expect(active?.id).toBe(parsed.plan.id);
+    expect(getScheduledDayForDate(active!, "2026-12-07")?.name).toContain("Treino A"); // Seg
+    expect(getScheduledDayForDate(active!, "2026-12-08")?.name).toContain("Treino B"); // Ter
+    expect(getScheduledDayForDate(active!, "2026-12-09")).toBeNull(); // Qua (Descanso)
+    expect(getScheduledDayForDate(active!, "2026-12-10")?.name).toContain("Treino C"); // Qui
+    expect(getScheduledDayForDate(active!, "2026-12-11")).toBeNull(); // Sex (Descanso)
+    expect(getScheduledDayForDate(active!, "2026-12-12")?.name).toContain("Treino D"); // Sáb
+    expect(getScheduledDayForDate(active!, "2026-12-13")).toBeNull(); // Dom (Descanso)
   });
 });

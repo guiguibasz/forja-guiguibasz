@@ -315,24 +315,34 @@ export function WorkoutStoreProvider({
   const setActivePlan = useCallback((planId: string) => {
     const now = new Date().toISOString();
     setState((prev) => {
-      const updatedPlans = prev.plans.map((p) => ({
-        ...p,
-        isActive: p.id === planId,
-        updatedAt: p.id === planId ? now : p.updatedAt,
-        startedAt: p.id === planId ? p.startedAt ?? now : p.startedAt,
-      }));
-      const target = updatedPlans.find((p) => p.id === planId);
+      const changedPlans: WorkoutPlan[] = [];
+      const updatedPlans = prev.plans.map((p) => {
+        const shouldBeActive = p.id === planId;
+        if (p.isActive !== shouldBeActive || shouldBeActive) {
+          const nextPlan: WorkoutPlan = {
+            ...p,
+            isActive: shouldBeActive,
+            updatedAt: now,
+            startedAt: shouldBeActive ? p.startedAt ?? now : p.startedAt,
+          };
+          changedPlans.push(nextPlan);
+          return nextPlan;
+        }
+        return p;
+      });
+      let nextOutbox = prev.outbox;
+      for (const changed of changedPlans) {
+        nextOutbox = appendOutbox(nextOutbox, {
+          id: `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: now,
+          type: "upsert_plan",
+          payload: changed,
+        });
+      }
       return {
         ...prev,
         plans: updatedPlans,
-        outbox: target
-          ? appendOutbox(prev.outbox, {
-              id: `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              createdAt: now,
-              type: "upsert_plan",
-              payload: target,
-            })
-          : prev.outbox,
+        outbox: nextOutbox,
       };
     });
   }, []);
@@ -347,33 +357,41 @@ export function WorkoutStoreProvider({
     };
 
     setState((prev) => {
+      const deactivated: WorkoutPlan[] = [];
+      const updatedExisting = prev.plans.map((p) => {
+        if (p.id === normalized.id) return normalized;
+        if (activate && p.isActive) {
+          const off = { ...p, isActive: false, updatedAt: now };
+          deactivated.push(off);
+          return off;
+        }
+        return p;
+      });
       const exists = prev.plans.some((p) => p.id === normalized.id);
-      const nextPlans = (
-        exists
-          ? prev.plans.map((p) =>
-              p.id === normalized.id
-                ? normalized
-                : activate
-                  ? { ...p, isActive: false }
-                  : p
-            )
-          : [
-              normalized,
-              ...prev.plans.map((p) =>
-                activate ? { ...p, isActive: false } : p
-              ),
-            ]
-      );
+      const nextPlans = exists
+        ? updatedExisting
+        : [normalized, ...updatedExisting];
+
+      let nextOutbox = prev.outbox;
+      for (const off of deactivated) {
+        nextOutbox = appendOutbox(nextOutbox, {
+          id: `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: now,
+          type: "upsert_plan",
+          payload: off,
+        });
+      }
+      nextOutbox = appendOutbox(nextOutbox, {
+        id: `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        createdAt: now,
+        type: "upsert_plan",
+        payload: normalized,
+      });
 
       return {
         ...prev,
         plans: nextPlans,
-        outbox: appendOutbox(prev.outbox, {
-          id: `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          createdAt: now,
-          type: "upsert_plan",
-          payload: normalized,
-        }),
+        outbox: nextOutbox,
       };
     });
   }, []);
