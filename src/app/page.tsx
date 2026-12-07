@@ -256,8 +256,8 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Block Cycle Progress / Expiration Alert */}
-      {cycle.status === "ok" ? (
+      {/* Block Cycle Progress / Expiration Alert (only when AI/plan specifies durationWeeks) */}
+      {cycle && (cycle.status === "ok" ? (
         <Link
           href="/fichas"
           className="bento-card-soft flex items-center justify-between gap-3 px-4 py-2.5 text-xs transition hover:bg-white/[0.06]"
@@ -319,7 +319,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </section>
-      )}
+      ))}
 
       {/* Hero "Treino do Dia" Card with CTA to enter focused workout view */}
       {scheduledDay ? (

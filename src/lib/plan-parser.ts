@@ -50,6 +50,7 @@ export const AI_AGENT_PLAN_PROMPT = `Crie minha ficha de treino personalizada e 
 {
   "name": "Nome do Meu Plano (ex: Hipertrofia ABCD)",
   "description": "Objetivo e observações gerais do mesociclo",
+  "durationWeeks": 6,
   "days": [
     {
       "name": "Treino A · Peito e Tríceps",
@@ -73,6 +74,7 @@ export const AI_AGENT_PLAN_PROMPT = `Crie minha ficha de treino personalizada e 
 Regras:
 - Nomes de exercícios em português claro.
 - muscleGroup deve ser um de: Peito, Costas, Ombros, Bíceps, Tríceps, Quadríceps, Posterior, Glúteos, Panturrilha, Core, Cardio, Outro.
+- durationWeeks: número inteiro obrigatório indicando quantas semanas dura este bloco (ex: 6 ou 8) para o app avisar quando estiver perto de vencer.
 - weekdays (opcional) usa chaves: "seg", "ter", "qua", "qui", "sex", "sab", "dom".
 - restSeconds em segundos (ex: 60, 90, 120, 150).`;
 

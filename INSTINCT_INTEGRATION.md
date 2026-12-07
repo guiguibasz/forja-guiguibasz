@@ -47,6 +47,7 @@ Como o Instinct também se conecta ao **GitHub**, você ou seu agente podem salv
 {
   "name": "Hipertrofia ABCD · Bloco 1",
   "description": "Foco em progressão de carga",
+  "durationWeeks": 6,
   "days": [
     {
       "name": "Treino A · Peito e Tríceps",

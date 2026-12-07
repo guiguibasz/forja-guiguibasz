@@ -288,11 +288,13 @@ export function inferDurationWeeksFromText(text?: string): number | undefined {
 export function computePlanCycleStatus(
   plan: WorkoutPlan,
   referenceDate: Date = new Date()
-): PlanCycleStatus {
-  const durationWeeks = Math.max(
-    1,
-    plan.durationWeeks ?? inferDurationWeeksFromText(plan.description) ?? 6
-  );
+): PlanCycleStatus | null {
+  const rawWeeks =
+    plan.durationWeeks ?? inferDurationWeeksFromText(plan.description);
+  if (!rawWeeks || rawWeeks < 1) {
+    return null;
+  }
+  const durationWeeks = Math.max(1, Math.round(rawWeeks));
 
   const rawStart = plan.startedAt || plan.updatedAt;
   let startDate: Date;

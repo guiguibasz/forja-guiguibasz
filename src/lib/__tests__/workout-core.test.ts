@@ -227,8 +227,21 @@ describe("calendar and weekday scheduling", () => {
     expect(restored[0].days[0].weekdays).toEqual(["seg", "qui"]);
   });
 
-  it("infers block duration from description and detects expiring/expired plans", () => {
+  it("infers block duration from description/JSON, detects expiring/expired plans, and returns null when undated", () => {
     expect(inferDurationWeeksFromText("Bloco de 6-8 semanas focado em força")).toBe(6);
+
+    // Undated starter plan without durationWeeks or week mentions -> null
+    expect(computePlanCycleStatus(STARTER_PLANS[0])).toBeNull();
+
+    // Explicit durationWeeks in JSON
+    const parsedWithDuration = parseWorkoutPlanInput(
+      JSON.stringify({
+        name: "Bloco IA",
+        durationWeeks: 8,
+        days: [{ name: "Treino A", exercises: [{ name: "Supino Reto Barra", targetSets: 3, targetReps: "8" }] }],
+      })
+    );
+    expect(parsedWithDuration.plan.durationWeeks).toBe(8);
 
     const plan = {
       ...STARTER_PLANS[0],
@@ -238,14 +251,14 @@ describe("calendar and weekday scheduling", () => {
 
     // 38 days later (remaining = 4 days -> expiring)
     const expiring = computePlanCycleStatus(plan, new Date(2026, 11, 3));
-    expect(expiring.durationWeeks).toBe(6);
-    expect(expiring.remainingDays).toBe(4);
-    expect(expiring.status).toBe("expiring");
+    expect(expiring?.durationWeeks).toBe(6);
+    expect(expiring?.remainingDays).toBe(4);
+    expect(expiring?.status).toBe("expiring");
 
     // 45 days later (remaining = -3 days -> expired)
     const expired = computePlanCycleStatus(plan, new Date(2026, 11, 10));
-    expect(expired.remainingDays).toBe(-3);
-    expect(expired.status).toBe("expired");
+    expect(expired?.remainingDays).toBe(-3);
+    expect(expired?.status).toBe("expired");
   });
 });
 

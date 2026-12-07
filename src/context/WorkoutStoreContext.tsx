@@ -65,10 +65,6 @@ interface WorkoutStoreContextValue {
     schedule: Record<WeekdayKey, string | "rest">
   ) => void;
   extendPlanDuration: (planId: string, addWeeks?: number) => void;
-  updatePlanCycle: (
-    planId: string,
-    patch: { durationWeeks?: number; startedAt?: string }
-  ) => void;
   deletePlan: (planId: string) => void;
   logSet: (
     entry: Omit<SetLog, "logId" | "timestamp" | "date" | "synced"> & {
@@ -430,26 +426,6 @@ export function WorkoutStoreProvider({
     []
   );
 
-  const updatePlanCycle = useCallback(
-    (planId: string, patch: { durationWeeks?: number; startedAt?: string }) => {
-      const now = new Date().toISOString();
-      setState((prev) => ({
-        ...prev,
-        plans: prev.plans.map((p) =>
-          p.id === planId
-            ? {
-                ...p,
-                durationWeeks: patch.durationWeeks ?? p.durationWeeks,
-                startedAt: patch.startedAt ?? p.startedAt,
-                updatedAt: now,
-              }
-            : p
-        ),
-      }));
-    },
-    []
-  );
-
   const extendPlanDuration = useCallback((planId: string, addWeeks = 2) => {
     const now = new Date().toISOString();
     setState((prev) => ({
@@ -457,6 +433,7 @@ export function WorkoutStoreProvider({
       plans: prev.plans.map((p) => {
         if (p.id !== planId) return p;
         const current = computePlanCycleStatus(p);
+        if (!current) return p;
         const baseWeeks = Math.max(current.durationWeeks, current.actualWeek - 1);
         return {
           ...p,
@@ -654,7 +631,6 @@ export function WorkoutStoreProvider({
     upsertPlan,
     updatePlanWeekSchedule,
     extendPlanDuration,
-    updatePlanCycle,
     deletePlan,
     logSet,
     removeSetLog,

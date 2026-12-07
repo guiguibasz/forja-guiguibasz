@@ -58,6 +58,7 @@ Assim que tiver o diagnóstico e as respostas da entrevista:
 {
   "name": "Nome do Plano (ex: Upper/Lower Hipertrofia · Bloco 1)",
   "description": "Objetivo, duração sugerida (ex: 6-8 semanas) e regra de progressão.",
+  "durationWeeks": 6,
   "days": [
     {
       "name": "Treino A · Superiores Força",
@@ -79,6 +80,7 @@ Assim que tiver o diagnóstico e as respostas da entrevista:
 ```
 
 ### Regras Críticas do JSON
+- **`durationWeeks`** *(obrigatório)*: número inteiro indicando quantas semanas dura o bloco (ex.: `6` ou `8`) para o app contar as semanas e avisar o aluno na hora de revisar.
 - **`muscleGroup`** deve ser exatamente um de: `Peito`, `Costas`, `Ombros`, `Bíceps`, `Tríceps`, `Quadríceps`, `Posterior`, `Glúteos`, `Panturrilha`, `Core`, `Cardio`, `Outro`.
 - **`weekdays`** usa apenas: `"seg"`, `"ter"`, `"qua"`, `"qui"`, `"sex"`, `"sab"`, `"dom"` (dias não atribuídos viram descanso no calendário).
 - **`targetSets`** e **`restSeconds`** são inteiros (`3`, `4`, `60`, `90`, `120`, `150`).

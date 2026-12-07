@@ -40,7 +40,6 @@ export default function FichasPage() {
     activePlan,
     setActivePlan,
     upsertPlan,
-    updatePlanCycle,
     deletePlan,
   } = useWorkoutStore();
 
@@ -414,47 +413,20 @@ export default function FichasPage() {
                       {plan.description}
                     </p>
                   )}
-                  {plan.isActive && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {cycle && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
                       <span
-                        className={`rounded-full border px-2 py-0.5 font-medium ${
+                        className={`rounded-full border px-2.5 py-0.5 font-medium ${
                           cycle.status === "ok"
                             ? "border-white/10 bg-white/[0.04] text-zinc-300"
                             : "border-[#ff8a3d]/40 bg-[#ff8a3d]/15 text-[#ff8a3d]"
                         }`}
                       >
-                        Semana {cycle.currentWeek}/{cycle.durationWeeks} ·{" "}
+                        Bloco: Semana {cycle.currentWeek}/{cycle.durationWeeks} ·{" "}
                         {cycle.remainingDays >= 0
                           ? `vence em ${cycle.remainingDays}d`
                           : `vencida há ${Math.abs(cycle.remainingDays)}d`}
                       </span>
-                      {[4, 6, 8, 12].map((weeks) => (
-                        <button
-                          key={weeks}
-                          type="button"
-                          onClick={() =>
-                            updatePlanCycle(plan.id, { durationWeeks: weeks })
-                          }
-                          className={`rounded-full px-2 py-0.5 font-medium transition ${
-                            cycle.durationWeeks === weeks
-                              ? "bg-white text-[#050507]"
-                              : "border border-white/10 bg-white/[0.04] text-zinc-400 hover:text-zinc-200"
-                          }`}
-                        >
-                          {weeks}s
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updatePlanCycle(plan.id, {
-                            startedAt: new Date().toISOString(),
-                          })
-                        }
-                        className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-zinc-400 hover:text-white"
-                      >
-                        Reiniciar hoje
-                      </button>
                     </div>
                   )}
                 </div>
